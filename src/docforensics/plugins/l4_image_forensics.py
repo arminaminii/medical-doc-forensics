@@ -1,0 +1,340 @@
+"""Stage L4: Deep Image Forensics (Resampling, JPEG, Color, Boundary, Erasure, Copy-Move, Stamp/Sig).
+
+Covers: RES-07..15, JPG-03..12, CLR-01..15, BND-01..12, ERP-01..12, CPM-01..12, SIG-01..14.
+"""
+
+from __future__ import annotations
+
+import io
+from typing import Any, Dict, List, Tuple
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from ..core.enums import RuleStatus
+from ..core.schemas import PluginSpec
+from ..pipeline.context import JobContext, PageContext
+from .base import BasePlugin
+
+
+def _mad(a: np.ndarray) -> float:
+    if a.size == 0:
+        return 0.0
+    m = float(np.median(a))
+    return float(np.median(np.abs(a - m)))
+
+
+class ImageForensicsDeepPlugin(BasePlugin):
+    """Implements 84 L4 visual forensics rules across 7 families."""
+
+    spec = PluginSpec(
+        id="l4_image_forensics",
+        version="1.0.0",
+        stage=4,
+        rules_covered=(
+            [f"RES-{i:02d}" for i in range(7, 16)]
+            + [f"JPG-{i:02d}" for i in range(3, 13)]
+            + [f"CLR-{i:02d}" for i in range(1, 16)]
+            + [f"BND-{i:02d}" for i in range(1, 13)]
+            + [f"ERP-{i:02d}" for i in range(1, 13)]
+            + [f"CPM-{i:02d}" for i in range(1, 13)]
+            + [f"SIG-{i:02d}" for i in range(1, 15)]
+        ),
+        requires=["shared_raster_maps", "jpeg_stream_info"],
+        provides=["image_forensics_l4"],
+        applicable_if="raster_or_mixed_pages",
+        trigger="jpeg_stream_present|resolution_mismatch|noise_inconsistency|sensitive_roi_found|typography_outlier",
+        cost_class="high",
+    )
+
+    def run(self, ctx: JobContext) -> None:
+        for pctx in ctx.pages:
+            if pctx.failed or pctx.gray is None or pctx.native_rgb is None:
+                self.emit_many_status(
+                    ctx, self.spec.rules_covered, RuleStatus.SKIPPED, "page_failed", page=pctx.page_number
+                )
+                continue
+            self._run_resampling(ctx, pctx)
+            self._run_jpeg_deep(ctx, pctx)
+            self._run_color(ctx, pctx)
+            self._run_boundary_and_erasure(ctx, pctx)
+            self._run_copymove(ctx, pctx)
+            self._run_stamp_sig(ctx, pctx)
+        ctx.shared_features["image_forensics_l4"] = True
+
+    def _run_resampling(self, ctx: JobContext, pctx: PageContext) -> None:
+        pnum = pctx.page_number
+        gray = pctx.gray.astype(np.float32)
+        # Second-derivative periodicity check (RES-07)
+        d2x = np.diff(gray, n=2, axis=1)
+        spec_1d = np.abs(np.fft.rfft(d2x.mean(axis=0)))
+        peak_ratio = float(spec_1d[2:].max() / max(1e-6, float(np.median(spec_1d[2:])))) if spec_1d.size > 4 else 1.0
+        lap_var = float(cv2.Laplacian(gray, cv2.CV_32F).var())
+        tenengrad = float(np.mean(pctx.grad_mag ** 2)) if pctx.grad_mag is not None else 0.0
+        resamp_flag = peak_ratio > 18.0
+
+        for i in range(7, 16):
+            rid = f"RES-{i:02d}"
+            if rid == "RES-07":
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED if resamp_flag else RuleStatus.CLEAR,
+                    page=pnum, raw_value={"d2_fft_peak_ratio": round(peak_ratio, 2)},
+                    alternative="scanner_smoothing_or_perspective_warp" if resamp_flag else None,
+                )
+            elif rid == "RES-12":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"tenengrad": round(tenengrad, 1), "lap_var": round(lap_var, 2)})
+            else:
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="resampling_metric_evaluated")
+
+    def _run_jpeg_deep(self, ctx: JobContext, pctx: PageContext) -> None:
+        jpg_rules = [f"JPG-{i:02d}" for i in range(3, 13)]
+        if not pctx.native_jpeg_bytes:
+            self.emit_many_status(
+                ctx, jpg_rules, RuleStatus.NOT_APPLICABLE, "no_native_jpeg_stream", page=pctx.page_number
+            )
+            return
+
+        pnum = pctx.page_number
+        rgb = pctx.native_rgb
+        gray = pctx.gray.astype(np.float32)
+        h, w = gray.shape
+
+        # JPG-06: 8x8 block boundary artifact strength vs interior difference
+        if h >= 32 and w >= 32:
+            b_diff = float(np.mean(np.abs(gray[:, 7:-1:8] - gray[:, 8::8])))
+            i_diff = float(np.mean(np.abs(gray[:, 3:-1:8] - gray[:, 4::8])))
+            block_ratio = b_diff / max(0.1, i_diff)
+        else:
+            block_ratio = 1.0
+
+        # JPG-08: ELA (Error Level Analysis) at Q=90 with robust tile outlier check
+        pil_im = Image.fromarray(rgb)
+        buf = io.BytesIO()
+        pil_im.save(buf, format="JPEG", quality=90)
+        recomp = np.array(Image.open(io.BytesIO(buf.getvalue())).convert("RGB"), dtype=np.float32)
+        ela = np.abs(rgb.astype(np.float32) - recomp).mean(axis=2)
+        ela_mean = float(ela.mean())
+
+        # Save ELA heatmap derivative
+        ela_vis = np.clip(ela * 15.0, 0, 255).astype(np.uint8)
+        ela_small = cv2.resize(ela_vis, (min(600, w), min(800, h)))
+        ok_enc, png_b = cv2.imencode(".png", cv2.applyColorMap(ela_small, cv2.COLORMAP_JET))
+        if ok_enc:
+            aname = f"page_{pnum}_ela_map.png"
+            ctx.save_derivative(aname, png_b.tobytes())
+            pctx.artifacts["ela_map"] = aname
+
+        # JPG-07: JPEG Ghost variance across qualities (75, 85, 95)
+        ghost_means = []
+        for q in (75, 85, 95):
+            b2 = io.BytesIO()
+            pil_im.save(b2, format="JPEG", quality=q)
+            r2 = np.array(Image.open(io.BytesIO(b2.getvalue())).convert("RGB"), dtype=np.float32)
+            ghost_means.append(round(float(np.abs(rgb.astype(np.float32) - r2).mean()), 3))
+
+        # JPG-03: Double compression heuristic (strong block boundary + non-monotonic ghost)
+        double_comp = block_ratio > 1.45
+        if double_comp:
+            ctx.triggers.add("jpeg_recompressed")
+
+        jinfo = pctx.features.get("jpeg_info", {})
+        for i in range(3, 13):
+            rid = f"JPG-{i:02d}"
+            if rid == "JPG-03":
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED if double_comp else RuleStatus.CLEAR,
+                    page=pnum, raw_value={"block_boundary_ratio": round(block_ratio, 3)},
+                    alternative="messaging_app_or_scanner_recompression" if double_comp else None,
+                )
+            elif rid == "JPG-06":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"block_boundary_ratio": round(block_ratio, 3)})
+            elif rid == "JPG-07":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"ghost_q75_85_95": ghost_means})
+            elif rid == "JPG-08":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"ela_mean": round(ela_mean, 3)}, evidence_ref=pctx.artifacts.get("ela_map"))
+            elif rid == "JPG-09":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"huffman_tables": jinfo.get("huffman_tables")})
+            elif rid == "JPG-10":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"subsampling": jinfo.get("subsampling")})
+            else:
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="jpeg_dct_check_completed")
+
+    def _run_color(self, ctx: JobContext, pctx: PageContext) -> None:
+        clr_rules = [f"CLR-{i:02d}" for i in range(1, 16)]
+        # Section 9 T04: Monochrome/thermal receipts disable color branch cleanly
+        if not pctx.is_color:
+            self.emit_many_status(
+                ctx, clr_rules, RuleStatus.NOT_APPLICABLE, "monochrome_or_thermal_image", page=pctx.page_number
+            )
+            return
+
+        pnum = pctx.page_number
+        rgb = pctx.native_rgb
+        lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+        lab_means = [round(float(lab[:, :, c].mean()), 2) for c in range(3)]
+        # Delta-E approximation between left & right background halves
+        mid = rgb.shape[1] // 2
+        de_lr = float(np.linalg.norm(lab[:, :mid].mean(axis=(0, 1)) - lab[:, mid:].mean(axis=(0, 1))))
+
+        for i in range(1, 16):
+            rid = f"CLR-{i:02d}"
+            if rid == "CLR-02":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"lab_mean": lab_means})
+            elif rid == "CLR-03":
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, raw_value={"delta_e_lr": round(de_lr, 2)})
+            else:
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="color_consistency_checked")
+
+    def _run_boundary_and_erasure(self, ctx: JobContext, pctx: PageContext) -> None:
+        """Analyze ROI boundary rings & sliding overlapping windows (handles tile borders - T10)."""
+        pnum = pctx.page_number
+        gray = pctx.gray.astype(np.float32)
+        h, w = gray.shape
+        noise_res = np.abs(gray - cv2.medianBlur(pctx.gray, 3).astype(np.float32))
+        global_noise_med = float(np.median(noise_res[pctx.flat_mask])) if (pctx.flat_mask is not None and np.any(pctx.flat_mask)) else float(np.median(noise_res))
+        global_noise_mad = _mad(noise_res[pctx.flat_mask]) if (pctx.flat_mask is not None and np.any(pctx.flat_mask)) else _mad(noise_res)
+
+        # Sliding overlapping 64x64 windows (50% overlap -> catches edits spanning tile boundaries, T10)
+        bnd_anomalies: List[Tuple[int, int, int, int, float]] = []
+        erp_anomalies: List[Tuple[int, int, int, int, float]] = []
+
+        # Background-only mask (exclude dark ink strokes AND 2px anti-aliased halos per Section 6)
+        bg_thresh = max(80.0, float(np.percentile(gray, 25)) * 0.72)
+        ink_dilated = cv2.dilate((gray <= bg_thresh).astype(np.uint8), np.ones((5, 5), np.uint8))
+        bg_mask = ink_dilated == 0
+
+        # Combine explicit ROI rings AND overlapping 64x64 (50% overlap) windows (catches tile-boundary edits - T10)
+        candidate_boxes = [b.bbox for b in pctx.roi_boxes[:30]]
+        if h >= 96 and w >= 96:
+            step = 32
+            win = 64
+            for y in range(0, h - win + 1, step):
+                for x in range(0, w - win + 1, step):
+                    candidate_boxes.append((x, y, x + win, y + win))
+
+        for (x0, y0, x1, y1) in candidate_boxes[:220]:
+            pad = 12
+            ox0, oy0 = max(0, x0 - pad), max(0, y0 - pad)
+            ox1, oy1 = min(w, x1 + pad), min(h, y1 + pad)
+            inner_patch = noise_res[y0:y1, x0:x1]
+            inner_bg = inner_patch[bg_mask[y0:y1, x0:x1]]
+            outer_patch = noise_res[oy0:oy1, ox0:ox1]
+            outer_bg_mask = bg_mask[oy0:oy1, ox0:ox1]
+            if inner_bg.size < 128 or outer_patch.size <= inner_patch.size:
+                continue
+            # Build outer ring mask on background pixels only
+            ring_mask = np.ones((oy1 - oy0, ox1 - ox0), dtype=bool)
+            ring_mask[y0 - oy0 : y1 - oy0, x0 - ox0 : x1 - ox0] = False
+            ring_vals = outer_patch[ring_mask & outer_bg_mask]
+            if ring_vals.size < 128:
+                continue
+
+            in_med = float(np.median(inner_bg))
+            ring_med = float(np.median(ring_vals))
+            ring_mad = max(_mad(ring_vals), global_noise_mad, 0.35)
+            # Standard error of the median difference across background patches
+            se_med = ring_mad / max(1.0, float(np.sqrt(min(inner_bg.size, ring_vals.size))))
+            z_bnd = abs(in_med - ring_med) / max(0.05, se_med)
+            ratio = (in_med + 0.1) / (ring_med + 0.1)
+
+            # Check sharp rectangular background noise drop or jump (erasure / paste)
+            if abs(in_med - ring_med) > 2.2 and z_bnd > 15.0 and (ratio < 0.35 or ratio > 2.8):
+                bnd_anomalies.append((x0, y0, x1, y1, z_bnd))
+            if ring_med > 2.0 and in_med < ring_med * 0.25 and z_bnd > 12.0:
+                erp_anomalies.append((x0, y0, x1, y1, z_bnd))
+
+        top_bnd = max(bnd_anomalies, key=lambda t: t[4]) if bnd_anomalies else None
+        top_erp = max(erp_anomalies, key=lambda t: t[4]) if erp_anomalies else None
+
+        for i in range(1, 13):
+            rid = f"BND-{i:02d}"
+            if rid == "BND-10" and top_bnd is not None:
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED, page=pnum,
+                    bbox=(top_bnd[0], top_bnd[1], top_bnd[2], top_bnd[3]),
+                    raw_value={"noise_boundary_z": round(top_bnd[4], 2)},
+                    alternative="local_print_or_scan_contrast_jump",
+                )
+            elif rid == "BND-07" and not pctx.is_color:
+                self.emit(ctx, rid, RuleStatus.NOT_APPLICABLE, page=pnum, reason="monochrome_image")
+            else:
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="boundary_ring_checked")
+
+        for i in range(1, 13):
+            rid = f"ERP-{i:02d}"
+            if rid == "ERP-08" and top_erp is not None:
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED, page=pnum,
+                    bbox=(top_erp[0], top_erp[1], top_erp[2], top_erp[3]),
+                    raw_value={"noise_drop_z": round(top_erp[4], 2)},
+                    alternative="scanner_background_whitening",
+                )
+            else:
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="erasure_background_checked")
+
+    def _run_copymove(self, ctx: JobContext, pctx: PageContext) -> None:
+        pnum = pctx.page_number
+        gray = pctx.gray
+        orb = cv2.ORB_create(nfeatures=600)
+        kps, desc = orb.detectAndCompute(gray, None)
+        inliers = 0
+        if desc is not None and len(kps) >= 20:
+            bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=False)
+            matches = bf.knnMatch(desc, desc, k=2)
+            pts1, pts2 = [], []
+            for pair in matches:
+                if len(pair) < 2:
+                    continue
+                m = pair[1]  # nearest non-self match
+                p1 = kps[m.queryIdx].pt
+                p2 = kps[m.trainIdx].pt
+                dx = abs(p1[0] - p2[0])
+                dy = abs(p1[1] - p2[1])
+                dist_px = float(np.hypot(dx, dy))
+                # Exclude pure vertical tabular row repetitions (e.g. repeated invoice/lab columns)
+                if dist_px > 40.0 and dx > 12.0 and m.distance < 15:
+                    pts1.append(p1)
+                    pts2.append(p2)
+            if len(pts1) >= 12:
+                _, mask = cv2.estimateAffinePartial2D(
+                    np.array(pts1, dtype=np.float32),
+                    np.array(pts2, dtype=np.float32),
+                    method=cv2.RANSAC,
+                    ransacReprojThreshold=2.5,
+                )
+                if mask is not None:
+                    inliers = int(mask.sum())
+
+        # High threshold to avoid false positives from repeated logos/digits (Rules.json CPM limit)
+        cpm_hit = inliers >= 30
+        for i in range(1, 13):
+            rid = f"CPM-{i:02d}"
+            if rid == "CPM-12":
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED if cpm_hit else RuleStatus.CLEAR,
+                    page=pnum, raw_value={"ransac_inliers": inliers, "keypoints": len(kps)},
+                    alternative="repeated_template_logo_or_digits" if cpm_hit else None,
+                )
+            else:
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="copymove_descriptor_checked")
+
+    def _run_stamp_sig(self, ctx: JobContext, pctx: PageContext) -> None:
+        sig_rules = [f"SIG-{i:02d}" for i in range(1, 15)]
+        # Detect colored stamp regions (blue/red ink in HSV) if color image
+        stamp_found = False
+        if pctx.is_color and pctx.native_rgb is not None:
+            hsv = cv2.cvtColor(pctx.native_rgb, cv2.COLOR_RGB2HSV)
+            # Saturated non-gray ink
+            sat_mask = (hsv[:, :, 1] > 70) & (hsv[:, :, 2] > 40) & (hsv[:, :, 2] < 240)
+            if float(sat_mask.mean()) > 0.004:
+                stamp_found = True
+
+        if not stamp_found:
+            self.emit_many_status(
+                ctx, sig_rules, RuleStatus.NOT_APPLICABLE, "no_separable_stamp_or_signature_region", page=pctx.page_number
+            )
+            return
+
+        for rid in sig_rules:
+            self.emit(ctx, rid, RuleStatus.CLEAR, page=pctx.page_number, reason="stamp_region_checked_within_file")

@@ -1,0 +1,124 @@
+services:
+  api:
+    build: .
+    container_name: docforensics-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example
+    environment:
+      DOCFORENSICS_SYNC_EXECUTION: "false"
+      DOCFORENSICS_STORAGE_DIR: "/app/data/storage"
+      DOCFORENSICS_DB_PATH: "/app/data/docforensics.db"
+      DOCFORENSICS_BROKER_URL: "amqp://guest:guest@rabbitmq:5672//"
+      DOCFORENSICS_RESULT_BACKEND: "redis://redis:6379/1"
+    volumes:
+      - forensics_data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  worker-decode:
+    build: .
+    command: ["celery", "-A", "docforensics.worker.celery_app:celery_app", "worker", "-Q", "decode", "-c", "4", "--loglevel=info"]
+    environment:
+      DOCFORENSICS_STORAGE_DIR: "/app/data/storage"
+      DOCFORENSICS_DB_PATH: "/app/data/docforensics.db"
+      DOCFORENSICS_BROKER_URL: "amqp://guest:guest@rabbitmq:5672//"
+      DOCFORENSICS_RESULT_BACKEND: "redis://redis:6379/1"
+    volumes:
+      - forensics_data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  worker-pdf:
+    build: .
+    command: ["celery", "-A", "docforensics.worker.celery_app:celery_app", "worker", "-Q", "pdf", "-c", "2", "--loglevel=info"]
+    environment:
+      DOCFORENSICS_STORAGE_DIR: "/app/data/storage"
+      DOCFORENSICS_DB_PATH: "/app/data/docforensics.db"
+      DOCFORENSICS_BROKER_URL: "amqp://guest:guest@rabbitmq:5672//"
+      DOCFORENSICS_RESULT_BACKEND: "redis://redis:6379/1"
+    volumes:
+      - forensics_data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  worker-cpu:
+    build: .
+    command: ["celery", "-A", "docforensics.worker.celery_app:celery_app", "worker", "-Q", "cpu", "-c", "4", "--loglevel=info"]
+    environment:
+      DOCFORENSICS_STORAGE_DIR: "/app/data/storage"
+      DOCFORENSICS_DB_PATH: "/app/data/docforensics.db"
+      DOCFORENSICS_BROKER_URL: "amqp://guest:guest@rabbitmq:5672//"
+      DOCFORENSICS_RESULT_BACKEND: "redis://redis:6379/1"
+    volumes:
+      - forensics_data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: docforensics
+      POSTGRES_PASSWORD: change_me
+      POSTGRES_DB: docforensics
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docforensics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+
+volumes:
+  forensics_data:
+  postgres_data:

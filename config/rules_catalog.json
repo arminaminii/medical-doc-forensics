@@ -1,0 +1,3579 @@
+{
+  "version": "1.0",
+  "kind": "design_catalog",
+  "rules": [
+    {
+      "id": "ING-01",
+      "stage": "0",
+      "tool": "libmagic + hashlib",
+      "input": "bytes",
+      "when": "هر فایل پیش از تحلیل",
+      "limit": "شکست اعتبارسنجی به قرنطینه می‌رود",
+      "test": "ثبت SHA-256 و طول واقعی"
+    },
+    {
+      "id": "ING-02",
+      "stage": "0",
+      "tool": "libmagic + hashlib",
+      "input": "bytes",
+      "when": "هر فایل پیش از تحلیل",
+      "limit": "شکست اعتبارسنجی به قرنطینه می‌رود",
+      "test": "تطبیق امضا و پسوند و MIME"
+    },
+    {
+      "id": "ING-03",
+      "stage": "0",
+      "tool": "libmagic + hashlib",
+      "input": "bytes",
+      "when": "هر فایل پیش از تحلیل",
+      "limit": "شکست اعتبارسنجی به قرنطینه می‌رود",
+      "test": "کنترل فرمت با parser مستقل"
+    },
+    {
+      "id": "ING-04",
+      "stage": "0",
+      "tool": "libmagic + hashlib",
+      "input": "bytes",
+      "when": "هر فایل پیش از تحلیل",
+      "limit": "شکست اعتبارسنجی به قرنطینه می‌رود",
+      "test": "سقف حجم و پیکسل بازشده و صفحات"
+    },
+    {
+      "id": "ING-05",
+      "stage": "0",
+      "tool": "libmagic + hashlib",
+      "input": "bytes",
+      "when": "هر فایل پیش از تحلیل",
+      "limit": "شکست اعتبارسنجی به قرنطینه می‌رود",
+      "test": "کنترل رمزگذاری و خرابی"
+    },
+    {
+      "id": "ING-06",
+      "stage": "0",
+      "tool": "libmagic + hashlib",
+      "input": "bytes",
+      "when": "هر فایل پیش از تحلیل",
+      "limit": "شکست اعتبارسنجی به قرنطینه می‌رود",
+      "test": "بررسی ساختار چندفرمتی و داده انتهایی"
+    },
+    {
+      "id": "ING-07",
+      "stage": "0",
+      "tool": "libmagic + hashlib",
+      "input": "bytes",
+      "when": "هر فایل پیش از تحلیل",
+      "limit": "شکست اعتبارسنجی به قرنطینه می‌رود",
+      "test": "تثبیت نسخه شیء و ثبت زمان دریافت"
+    },
+    {
+      "id": "MET-01",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "EXIF و IFD با گروه و شناسه"
+    },
+    {
+      "id": "MET-02",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "تگ‌های تکراری و ناشناخته"
+    },
+    {
+      "id": "MET-03",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "XMP و IPTC و زبان‌های جایگزین"
+    },
+    {
+      "id": "MET-04",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "MakerNotes و شناسه دوربین و لنز و firmware"
+    },
+    {
+      "id": "MET-05",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "Software و CreatorTool و Producer"
+    },
+    {
+      "id": "MET-06",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "CreateDate و Original و Modify و MetadataDate"
+    },
+    {
+      "id": "MET-07",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "منطقه زمانی و کسری ثانیه"
+    },
+    {
+      "id": "MET-08",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "GPS و زمان آن در صورت ضرورت مجاز"
+    },
+    {
+      "id": "MET-09",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "ICC و فضای رنگ و عمق بیت"
+    },
+    {
+      "id": "MET-10",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "جهت EXIF و ابعاد خام"
+    },
+    {
+      "id": "MET-11",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "Thumbnail و Preview و تصاویر جاسازی‌شده"
+    },
+    {
+      "id": "MET-12",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "History شامل Action و When و Changed و SoftwareAgent"
+    },
+    {
+      "id": "MET-13",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "DocumentID و OriginalDocumentID و InstanceID و DerivedFrom"
+    },
+    {
+      "id": "MET-14",
+      "stage": "1",
+      "tool": "ExifTool + PyExifTool",
+      "input": "original",
+      "when": "هر نوع پشتیبانی‌شده در پردازشگر دائمی",
+      "limit": "تمام تگ‌ها ادعای فایل‌اند و فقدانشان دلیل حذف عمدی نیست",
+      "test": "نشانه‌های مولد تصویر و هشدارهای parser"
+    },
+    {
+      "id": "BIN-01",
+      "stage": "4",
+      "tool": "ExifTool -ee3 -U • Binwalk • Hachoir",
+      "input": "original",
+      "when": "اختلاف ساختار، بایت اضافه یا نشانه داده توکار",
+      "limit": "اجرای محدود در محیط ایزوله، برخورد امضا ممکن است تصادفی باشد",
+      "test": "نقشه بایت و offset و طول قطعات"
+    },
+    {
+      "id": "BIN-02",
+      "stage": "4",
+      "tool": "ExifTool -ee3 -U • Binwalk • Hachoir",
+      "input": "original",
+      "when": "اختلاف ساختار، بایت اضافه یا نشانه داده توکار",
+      "limit": "اجرای محدود در محیط ایزوله، برخورد امضا ممکن است تصادفی باشد",
+      "test": "تگ‌های باینری ناشناخته و گزارش verbose"
+    },
+    {
+      "id": "BIN-03",
+      "stage": "4",
+      "tool": "ExifTool -ee3 -U • Binwalk • Hachoir",
+      "input": "original",
+      "when": "اختلاف ساختار، بایت اضافه یا نشانه داده توکار",
+      "limit": "اجرای محدود در محیط ایزوله، برخورد امضا ممکن است تصادفی باشد",
+      "test": "امضای فایل داخلی و رشته‌ها"
+    },
+    {
+      "id": "BIN-04",
+      "stage": "4",
+      "tool": "ExifTool -ee3 -U • Binwalk • Hachoir",
+      "input": "original",
+      "when": "اختلاف ساختار، بایت اضافه یا نشانه داده توکار",
+      "limit": "اجرای محدود در محیط ایزوله، برخورد امضا ممکن است تصادفی باشد",
+      "test": "آنتروپی غیرعادی و trailer"
+    },
+    {
+      "id": "BIN-05",
+      "stage": "4",
+      "tool": "ExifTool -ee3 -U • Binwalk • Hachoir",
+      "input": "original",
+      "when": "اختلاف ساختار، بایت اضافه یا نشانه داده توکار",
+      "limit": "اجرای محدود در محیط ایزوله، برخورد امضا ممکن است تصادفی باشد",
+      "test": "ساختار chunk و CRC در PNG"
+    },
+    {
+      "id": "PRV-01",
+      "stage": "1",
+      "tool": "c2pa-rs • pyHanko",
+      "input": "manifest یا PDF signature",
+      "when": "وجود امضا یا مانیفست",
+      "limit": "بدون زنجیره اعتماد یا وضعیت ابطال کافی، اعتماد نامعلوم است",
+      "test": "اتصال امضا به داده و محدوده پوشش"
+    },
+    {
+      "id": "PRV-02",
+      "stage": "1",
+      "tool": "c2pa-rs • pyHanko",
+      "input": "manifest یا PDF signature",
+      "when": "وجود امضا یا مانیفست",
+      "limit": "بدون زنجیره اعتماد یا وضعیت ابطال کافی، اعتماد نامعلوم است",
+      "test": "زنجیره گواهی و زمان معتبر"
+    },
+    {
+      "id": "PRV-03",
+      "stage": "1",
+      "tool": "c2pa-rs • pyHanko",
+      "input": "manifest یا PDF signature",
+      "when": "وجود امضا یا مانیفست",
+      "limit": "بدون زنجیره اعتماد یا وضعیت ابطال کافی، اعتماد نامعلوم است",
+      "test": "عملیات ثبت‌شده و منشأ ادعایی"
+    },
+    {
+      "id": "PRV-04",
+      "stage": "1",
+      "tool": "c2pa-rs • pyHanko",
+      "input": "manifest یا PDF signature",
+      "when": "وجود امضا یا مانیفست",
+      "limit": "بدون زنجیره اعتماد یا وضعیت ابطال کافی، اعتماد نامعلوم است",
+      "test": "تغییر پس از امضا و مجاز بودن آن"
+    },
+    {
+      "id": "PDF-01",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "XRef و trailer و Prev و startxref"
+    },
+    {
+      "id": "PDF-02",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "نسخه و ساختار hybrid و object stream"
+    },
+    {
+      "id": "PDF-03",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "فهرست فونت‌های داخلی و subset و ToUnicode"
+    },
+    {
+      "id": "PDF-04",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "متن و مختصات glyphها"
+    },
+    {
+      "id": "PDF-05",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "اشکال برداری و ترتیب رسم"
+    },
+    {
+      "id": "PDF-06",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "پوشش تصویر از مساحت صفحه و ماتریس تبدیل"
+    },
+    {
+      "id": "PDF-07",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "MediaBox و CropBox و Rotate و محتوای بیرون صفحه"
+    },
+    {
+      "id": "PDF-08",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "XObject و Form و تصویر تکرارشونده"
+    },
+    {
+      "id": "PDF-09",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "فیلتر و DecodeParms و عمق و ColorSpace"
+    },
+    {
+      "id": "PDF-10",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "ماسک و شفافیت و clipping"
+    },
+    {
+      "id": "PDF-11",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "لایه‌های اختیاری و حالت نمایش"
+    },
+    {
+      "id": "PDF-12",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "متن نامرئی Tr=3 و سفید روی سفید"
+    },
+    {
+      "id": "PDF-13",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "هم‌پوشانی متن و مستطیل پوشاننده"
+    },
+    {
+      "id": "PDF-14",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "Annotation و AcroForm و مقدار در برابر ظاهر"
+    },
+    {
+      "id": "PDF-15",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "فایل پیوست و اسکریپت و محتوای پویا"
+    },
+    {
+      "id": "PDF-16",
+      "stage": "1",
+      "tool": "PyMuPDF • PikePDF",
+      "input": "PDF",
+      "when": "همه صفحات قابل باز شدن",
+      "limit": "اسکن و لایه OCR طبیعی‌اند، بدون اجرای محتوای فعال",
+      "test": "تفکیک صفحه تصویری، برداری و مختلط"
+    },
+    {
+      "id": "REV-01",
+      "stage": "4",
+      "tool": "QPDF • PDFResurrect • PikePDF",
+      "input": "PDF + revision chain",
+      "when": "نسخه افزایشی یا تناقض ساختاری",
+      "limit": "همه نسخه‌ها قابل بازیابی نیستند، امضا و حاشیه‌نویسی تغییر مشروع‌اند",
+      "test": "اعتبارسنجی مرز هر نسخه"
+    },
+    {
+      "id": "REV-02",
+      "stage": "4",
+      "tool": "QPDF • PDFResurrect • PikePDF",
+      "input": "PDF + revision chain",
+      "when": "نسخه افزایشی یا تناقض ساختاری",
+      "limit": "همه نسخه‌ها قابل بازیابی نیستند، امضا و حاشیه‌نویسی تغییر مشروع‌اند",
+      "test": "بازسازی نسخه قبلی در کپی جدا"
+    },
+    {
+      "id": "REV-03",
+      "stage": "4",
+      "tool": "QPDF • PDFResurrect • PikePDF",
+      "input": "PDF + revision chain",
+      "when": "نسخه افزایشی یا تناقض ساختاری",
+      "limit": "همه نسخه‌ها قابل بازیابی نیستند، امضا و حاشیه‌نویسی تغییر مشروع‌اند",
+      "test": "اختلاف شماره و نسل آبجکت‌ها"
+    },
+    {
+      "id": "REV-04",
+      "stage": "4",
+      "tool": "QPDF • PDFResurrect • PikePDF",
+      "input": "PDF + revision chain",
+      "when": "نسخه افزایشی یا تناقض ساختاری",
+      "limit": "همه نسخه‌ها قابل بازیابی نیستند، امضا و حاشیه‌نویسی تغییر مشروع‌اند",
+      "test": "مقایسه متن و تصاویر و فونت هر نسخه"
+    },
+    {
+      "id": "REV-05",
+      "stage": "4",
+      "tool": "QPDF • PDFResurrect • PikePDF",
+      "input": "PDF + revision chain",
+      "when": "نسخه افزایشی یا تناقض ساختاری",
+      "limit": "همه نسخه‌ها قابل بازیابی نیستند، امضا و حاشیه‌نویسی تغییر مشروع‌اند",
+      "test": "اختلاف رندر و محل تغییر مبلغ یا تاریخ"
+    },
+    {
+      "id": "REV-06",
+      "stage": "4",
+      "tool": "QPDF • PDFResurrect • PikePDF",
+      "input": "PDF + revision chain",
+      "when": "نسخه افزایشی یا تناقض ساختاری",
+      "limit": "همه نسخه‌ها قابل بازیابی نیستند، امضا و حاشیه‌نویسی تغییر مشروع‌اند",
+      "test": "آبجکت بدون ارجاع و تغییر ضمیمه"
+    },
+    {
+      "id": "RND-01",
+      "stage": "4",
+      "tool": "PDFium • Poppler • MuPDF",
+      "input": "render + text",
+      "when": "فرم، اختلاف متن، ماسک یا نمایش غیرقطعی",
+      "limit": "هم‌ترازی و تحمل تفاوت طبیعی رندر الزامی است",
+      "test": "اختلاف رندر دو موتور"
+    },
+    {
+      "id": "RND-02",
+      "stage": "4",
+      "tool": "PDFium • Poppler • MuPDF",
+      "input": "render + text",
+      "when": "فرم، اختلاف متن، ماسک یا نمایش غیرقطعی",
+      "limit": "هم‌ترازی و تحمل تفاوت طبیعی رندر الزامی است",
+      "test": "موتور سوم در صورت اختلاف معنی‌دار"
+    },
+    {
+      "id": "RND-03",
+      "stage": "4",
+      "tool": "PDFium • Poppler • MuPDF",
+      "input": "render + text",
+      "when": "فرم، اختلاف متن، ماسک یا نمایش غیرقطعی",
+      "limit": "هم‌ترازی و تحمل تفاوت طبیعی رندر الزامی است",
+      "test": "متن قابل رؤیت در برابر pdftotext"
+    },
+    {
+      "id": "RND-04",
+      "stage": "4",
+      "tool": "PDFium • Poppler • MuPDF",
+      "input": "render + text",
+      "when": "فرم، اختلاف متن، ماسک یا نمایش غیرقطعی",
+      "limit": "هم‌ترازی و تحمل تفاوت طبیعی رندر الزامی است",
+      "test": "محتوای تصویر داخلی در برابر صفحه نهایی"
+    },
+    {
+      "id": "RES-01",
+      "stage": "2",
+      "tool": "OpenCV • pyvips",
+      "input": "raster + geometry",
+      "when": "هر صفحه تصویری در مقیاس اصلی",
+      "limit": "DPI محلی بدون مقیاس معلوم قابل تعیین نیست",
+      "test": "عرض و ارتفاع"
+    },
+    {
+      "id": "RES-02",
+      "stage": "2",
+      "tool": "OpenCV • pyvips",
+      "input": "raster + geometry",
+      "when": "هر صفحه تصویری در مقیاس اصلی",
+      "limit": "DPI محلی بدون مقیاس معلوم قابل تعیین نیست",
+      "test": "تعداد پیکسل و کانال"
+    },
+    {
+      "id": "RES-03",
+      "stage": "2",
+      "tool": "OpenCV • pyvips",
+      "input": "raster + geometry",
+      "when": "هر صفحه تصویری در مقیاس اصلی",
+      "limit": "DPI محلی بدون مقیاس معلوم قابل تعیین نیست",
+      "test": "نسبت ابعاد"
+    },
+    {
+      "id": "RES-04",
+      "stage": "2",
+      "tool": "OpenCV • pyvips",
+      "input": "raster + geometry",
+      "when": "هر صفحه تصویری در مقیاس اصلی",
+      "limit": "DPI محلی بدون مقیاس معلوم قابل تعیین نیست",
+      "test": "وضوح مؤثر از پهنای گذار لبه"
+    },
+    {
+      "id": "RES-05",
+      "stage": "2",
+      "tool": "OpenCV • pyvips",
+      "input": "raster + geometry",
+      "when": "هر صفحه تصویری در مقیاس اصلی",
+      "limit": "DPI محلی بدون مقیاس معلوم قابل تعیین نیست",
+      "test": "اختلاف وضوح محلی میان نواحی هم‌سبک"
+    },
+    {
+      "id": "RES-06",
+      "stage": "2",
+      "tool": "OpenCV • pyvips",
+      "input": "raster + geometry",
+      "when": "هر صفحه تصویری در مقیاس اصلی",
+      "limit": "DPI محلی بدون مقیاس معلوم قابل تعیین نیست",
+      "test": "تراکم پیکسل با مقیاس معلوم"
+    },
+    {
+      "id": "RES-07",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "تناوب مشتق دوم برای resampling"
+    },
+    {
+      "id": "RES-08",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "همبستگی ناشی از interpolation"
+    },
+    {
+      "id": "RES-09",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "افت جزئیات سازگار با بزرگ‌نمایی"
+    },
+    {
+      "id": "RES-10",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "کوچک‌سازی و افت طیف"
+    },
+    {
+      "id": "RES-11",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "آثار چرخش و شبکه جدید"
+    },
+    {
+      "id": "RES-12",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "Tenengrad و واریانس Laplacian"
+    },
+    {
+      "id": "RES-13",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "Aliasing لبه‌های مورب"
+    },
+    {
+      "id": "RES-14",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "توزیع فرکانس موضعی"
+    },
+    {
+      "id": "RES-15",
+      "stage": "4",
+      "tool": "SciPy • OpenCV",
+      "input": "gradient + tiles",
+      "when": "اختلاف وضوح یا قرینه تبدیل هندسی",
+      "limit": "صاف‌سازی اسکنر و اصلاح پرسپکتیو اثر مشابه دارند",
+      "test": "سازگاری مقیاس جزئیات"
+    },
+    {
+      "id": "PIX-01",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "خودهمبستگی فضایی"
+    },
+    {
+      "id": "PIX-02",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "همبستگی افقی"
+    },
+    {
+      "id": "PIX-03",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "همبستگی عمودی"
+    },
+    {
+      "id": "PIX-04",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "همبستگی قطری"
+    },
+    {
+      "id": "PIX-05",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "واریانس محلی"
+    },
+    {
+      "id": "PIX-06",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "پروفایل گذار تیره به روشن"
+    },
+    {
+      "id": "PIX-07",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "خطای پیش‌بینی از همسایه‌ها"
+    },
+    {
+      "id": "PIX-08",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "طول توالی پیکسل مشابه"
+    },
+    {
+      "id": "PIX-09",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "خوشه‌های شدت"
+    },
+    {
+      "id": "PIX-10",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "تقارن توزیع"
+    },
+    {
+      "id": "PIX-11",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "توزیع باقیمانده"
+    },
+    {
+      "id": "PIX-12",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "وابستگی مکانی"
+    },
+    {
+      "id": "PIX-13",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "یکنواختی محلی"
+    },
+    {
+      "id": "PIX-14",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "جهت گرادیان Scharr"
+    },
+    {
+      "id": "PIX-15",
+      "stage": "2",
+      "tool": "OpenCV • NumPy",
+      "input": "gray + gradients",
+      "when": "کاشی معتبر؛ مقایسه جداگانه زمینه و لبه",
+      "limit": "ناحیه اشباع یا کوچک فاقد مرجع کافی است",
+      "test": "اندازه گرادیان"
+    },
+    {
+      "id": "JPG-01",
+      "stage": "2",
+      "tool": "JPEGio • libjpeg-turbo",
+      "input": "original JPEG stream",
+      "when": "فقط جریان JPEG اصلی یا DCTDecode قابل استخراج",
+      "limit": "بازذخیره از رندر PDF شواهد JPEG اصلی را بازنمی‌گرداند",
+      "test": "ضرایب DCT"
+    },
+    {
+      "id": "JPG-02",
+      "stage": "2",
+      "tool": "JPEGio • libjpeg-turbo",
+      "input": "original JPEG stream",
+      "when": "فقط جریان JPEG اصلی یا DCTDecode قابل استخراج",
+      "limit": "بازذخیره از رندر PDF شواهد JPEG اصلی را بازنمی‌گرداند",
+      "test": "جداول کوانتیزاسیون"
+    },
+    {
+      "id": "JPG-03",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "فشرده‌سازی دوگانه"
+    },
+    {
+      "id": "JPG-04",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "شواهد چندمرحله‌ای"
+    },
+    {
+      "id": "JPG-05",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "تغییر مبدأ شبکه ۸×۸"
+    },
+    {
+      "id": "JPG-06",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "شدت مرز بلوک‌ها"
+    },
+    {
+      "id": "JPG-07",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "JPEG Ghost در چند کیفیت"
+    },
+    {
+      "id": "JPG-08",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "ELA با مقایسه لبه‌های مشابه"
+    },
+    {
+      "id": "JPG-09",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "جدول Huffman"
+    },
+    {
+      "id": "JPG-10",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "نمونه‌برداری رنگ"
+    },
+    {
+      "id": "JPG-11",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "اختلاف فشرده‌سازی محلی"
+    },
+    {
+      "id": "JPG-12",
+      "stage": "4",
+      "tool": "PhotoHolmes DQ ZERO • NumPy",
+      "input": "JPEG + DCT",
+      "when": "JPEG دارای بلوک کافی و اختلاف یا سابقه پردازش",
+      "limit": "کیفیت بالا، فشرده‌سازی مجدد و متن تکراری می‌توانند گمراه کنند",
+      "test": "هیستوگرام ضرایب AC"
+    },
+    {
+      "id": "HST-01",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "تعداد bin خالی"
+    },
+    {
+      "id": "HST-02",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "تناوب شکاف‌های شانه‌ای"
+    },
+    {
+      "id": "HST-03",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "شکل کانال قرمز"
+    },
+    {
+      "id": "HST-04",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "شکل کانال سبز"
+    },
+    {
+      "id": "HST-05",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "شکل کانال آبی"
+    },
+    {
+      "id": "HST-06",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "فاصله هیستوگرام محلی و کلی"
+    },
+    {
+      "id": "HST-07",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "کشیدگی کنتراست"
+    },
+    {
+      "id": "HST-08",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "نشانه منحنی گاما"
+    },
+    {
+      "id": "HST-09",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "اشباع موضعی"
+    },
+    {
+      "id": "HST-10",
+      "stage": "2",
+      "tool": "NumPy • OpenCV",
+      "input": "hist",
+      "when": "تصویر پیوسته با سطوح شدت کافی، RGB فقط در رنگی",
+      "limit": "دودویی‌سازی و بهبود اسکن شکاف طبیعی می‌سازند",
+      "test": "ناهماهنگی سطوح خاکستری"
+    },
+    {
+      "id": "OCR-01",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "تشخیص خط و چندضلعی متن"
+    },
+    {
+      "id": "OCR-02",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "جداسازی جدول و سطر و ستون"
+    },
+    {
+      "id": "OCR-03",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "رونویسی فارسی و انگلیسی و ارقام عربی"
+    },
+    {
+      "id": "OCR-04",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "حفظ متن خام و کاراکتر مخفی و جهت"
+    },
+    {
+      "id": "OCR-05",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "نرمال‌سازی ی و ک و ارقام و ممیز با نگاشت برگشت"
+    },
+    {
+      "id": "OCR-06",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "تشخیص مبلغ، تاریخ، نام، تعداد و شماره به‌عنوان ROI"
+    },
+    {
+      "id": "OCR-07",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "تخمین سبک و جداسازی چاپ از دست‌نویس"
+    },
+    {
+      "id": "OCR-08",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "موتور دوم روی اختلاف یا اطمینان پایین"
+    },
+    {
+      "id": "OCR-09",
+      "stage": "3",
+      "tool": "PaddleOCR • Tesseract fas+eng • EasyOCR",
+      "input": "render یا raster",
+      "when": "متن محتمل یا نیاز به تطبیق صفحه PDF",
+      "limit": "مدل اصلی با آزمون انتخاب شود؛ رأی اکثریت مدرک جعل نیست",
+      "test": "جداسازی کاراکتر با کیفیت و مختصات اصل"
+    },
+    {
+      "id": "FNT-01",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "خوشه خانواده قلم"
+    },
+    {
+      "id": "FNT-02",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "اندازه نسبی"
+    },
+    {
+      "id": "FNT-03",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "وزن قلم"
+    },
+    {
+      "id": "FNT-04",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "ضخامت از اسکلت و فاصله"
+    },
+    {
+      "id": "FNT-05",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "ارتفاع"
+    },
+    {
+      "id": "FNT-06",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "عرض"
+    },
+    {
+      "id": "FNT-07",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "نسبت عرض به ارتفاع"
+    },
+    {
+      "id": "FNT-08",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "فاصله حروف"
+    },
+    {
+      "id": "FNT-09",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "فاصله کلمات"
+    },
+    {
+      "id": "FNT-10",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "فاصله خطوط"
+    },
+    {
+      "id": "FNT-11",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "انحراف خط کرسی"
+    },
+    {
+      "id": "FNT-12",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "شیب قلم"
+    },
+    {
+      "id": "FNT-13",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "پروفایل نرم‌سازی لبه"
+    },
+    {
+      "id": "FNT-14",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "شکل glyph با HOG و Hu"
+    },
+    {
+      "id": "FNT-15",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "پیچیدگی کانتور"
+    },
+    {
+      "id": "FNT-16",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "چگالی تیرگی"
+    },
+    {
+      "id": "FNT-17",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "پهنای گذار لبه"
+    },
+    {
+      "id": "FNT-18",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "تراز کاراکترها"
+    },
+    {
+      "id": "FNT-19",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "الگوی رندر"
+    },
+    {
+      "id": "FNT-20",
+      "stage": "3",
+      "tool": "OpenCV • HOG • distanceTransform",
+      "input": "text masks + peers",
+      "when": "نوشته خوانا و مرجع هم‌خط یا هم‌نقش",
+      "limit": "عنوان و متن، چاپ و دست‌نویس و سبک پررنگ جدا مقایسه شوند",
+      "test": "تشابه نمونه‌های تکراری یک رقم"
+    },
+    {
+      "id": "GLY-01",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "تعداد پیکسل نوشته"
+    },
+    {
+      "id": "GLY-02",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "تعداد پیکسل زمینه"
+    },
+    {
+      "id": "GLY-03",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "نسبت پیکسل سیاه"
+    },
+    {
+      "id": "GLY-04",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "تعداد پیکسل لبه"
+    },
+    {
+      "id": "GLY-05",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "نسبت خاکستری"
+    },
+    {
+      "id": "GLY-06",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "تعداد مؤلفه متصل"
+    },
+    {
+      "id": "GLY-07",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "مساحت کانتور"
+    },
+    {
+      "id": "GLY-08",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "محیط"
+    },
+    {
+      "id": "GLY-09",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "فشردگی 4πA÷P²"
+    },
+    {
+      "id": "GLY-10",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "نسبت مساحت به پوسته محدب"
+    },
+    {
+      "id": "GLY-11",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "طول اسکلت"
+    },
+    {
+      "id": "GLY-12",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "حفره داخلی"
+    },
+    {
+      "id": "GLY-13",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "توزیع شدت"
+    },
+    {
+      "id": "GLY-14",
+      "stage": "3",
+      "tool": "OpenCV • scikit-image",
+      "input": "character mask",
+      "when": "جداسازی مطمئن کاراکتر با مقیاس قابل مقایسه",
+      "limit": "هم در مختصات اصلی و هم نسبت به مساحت کادر گزارش شود",
+      "test": "آنتروپی محلی"
+    },
+    {
+      "id": "FAR-01",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "جای نقطه"
+    },
+    {
+      "id": "FAR-02",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "شکل نقطه"
+    },
+    {
+      "id": "FAR-03",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "فاصله نقطه‌ها"
+    },
+    {
+      "id": "FAR-04",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "اتصال حروف"
+    },
+    {
+      "id": "FAR-05",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "کشیدگی"
+    },
+    {
+      "id": "FAR-06",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "کرسی فارسی"
+    },
+    {
+      "id": "FAR-07",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "تفاوت ي و ك با ی و ک"
+    },
+    {
+      "id": "FAR-08",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "سبک ارقام"
+    },
+    {
+      "id": "FAR-09",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "کرسی رقم"
+    },
+    {
+      "id": "FAR-10",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "ممیز"
+    },
+    {
+      "id": "FAR-11",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "جداکننده هزارگان"
+    },
+    {
+      "id": "FAR-12",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "تراز ریال و تومان"
+    },
+    {
+      "id": "FAR-13",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "ترکیب حروف"
+    },
+    {
+      "id": "FAR-14",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "تناسب حروف"
+    },
+    {
+      "id": "FAR-15",
+      "stage": "3",
+      "tool": "OpenCV • Unicode",
+      "input": "Persian text + masks",
+      "when": "نویسه فارسی یا عربی با جداسازی معتبر",
+      "limit": "شکل ابتدایی، میانی، پایانی و منفصل جدا؛ حروف متصل را به زور نبُر",
+      "test": "اعراب و نشانه‌ها"
+    },
+    {
+      "id": "GEO-01",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "زاویه نوشته در برابر جدول"
+    },
+    {
+      "id": "GEO-02",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "شکست خط افقی یا عمودی"
+    },
+    {
+      "id": "GEO-03",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "فاصله سطر و ستون"
+    },
+    {
+      "id": "GEO-04",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "تراز مبلغ با ستون"
+    },
+    {
+      "id": "GEO-05",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "پیوستگی خط زیر نوشته"
+    },
+    {
+      "id": "GEO-06",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "همخوانی انحنای نوشته با کاغذ"
+    },
+    {
+      "id": "GEO-07",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "اعوجاج و حاشیه"
+    },
+    {
+      "id": "GEO-08",
+      "stage": "3",
+      "tool": "Hough • RANSAC • OCR",
+      "input": "lines + word boxes",
+      "when": "جدول یا چند خط قابل ردیابی",
+      "limit": "خم کاغذ و اصلاح پرسپکتیو موضعی لحاظ شود",
+      "test": "محل نسبی مهر و امضا"
+    },
+    {
+      "id": "NOI-01",
+      "stage": "2",
+      "tool": "OpenCV • MAD",
+      "input": "gray + flat mask",
+      "when": "زمینه غیر اشباع و قابل مقایسه در روشنایی مشابه",
+      "limit": "متن و بافت را از زمینه جدا کن",
+      "test": "باقیمانده فیلتر"
+    },
+    {
+      "id": "NOI-02",
+      "stage": "2",
+      "tool": "OpenCV • MAD",
+      "input": "gray + flat mask",
+      "when": "زمینه غیر اشباع و قابل مقایسه در روشنایی مشابه",
+      "limit": "متن و بافت را از زمینه جدا کن",
+      "test": "واریانس مقاوم نویز"
+    },
+    {
+      "id": "NOI-03",
+      "stage": "2",
+      "tool": "OpenCV • MAD",
+      "input": "gray + flat mask",
+      "when": "زمینه غیر اشباع و قابل مقایسه در روشنایی مشابه",
+      "limit": "متن و بافت را از زمینه جدا کن",
+      "test": "همبستگی نویز"
+    },
+    {
+      "id": "NOI-04",
+      "stage": "6",
+      "tool": "PRNU research",
+      "input": "sensor reference",
+      "when": "غیرفعال؛ نیازمند نمونه معتبر همان حسگر",
+      "limit": "خارج از دامنه تک‌فایل",
+      "test": "انتساب حسگر با PRNU"
+    },
+    {
+      "id": "NOI-05",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "اثر پردازش دوربین Noiseprint"
+    },
+    {
+      "id": "NOI-06",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "CFA و دموزاییک در رنگی"
+    },
+    {
+      "id": "NOI-07",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "نویز موجکی"
+    },
+    {
+      "id": "NOI-08",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "باقیمانده حذف نویز"
+    },
+    {
+      "id": "NOI-09",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "رابطه شدت و نویز"
+    },
+    {
+      "id": "NOI-10",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "مرز تغییر نویز"
+    },
+    {
+      "id": "NOI-11",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "طیف نویز"
+    },
+    {
+      "id": "NOI-12",
+      "stage": "5",
+      "tool": "Noiseprint • PhotoHolmes • PyWavelets",
+      "input": "native tiles",
+      "when": "قرینه دوربین یا اختلاف نویز قابل پیگیری",
+      "limit": "فیلترهای قوی، پردازش گوشی و کمبود جزئیات اعتبار را کم می‌کنند",
+      "test": "نویز کانال‌های رنگی"
+    },
+    {
+      "id": "CLR-01",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "توزیع RGB"
+    },
+    {
+      "id": "CLR-02",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "ویژگی Lab"
+    },
+    {
+      "id": "CLR-03",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "اختلاف Delta E 2000"
+    },
+    {
+      "id": "CLR-04",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "کنتراست محلی"
+    },
+    {
+      "id": "CLR-05",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "پیوستگی روشنایی"
+    },
+    {
+      "id": "CLR-06",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "رنگ جوهر"
+    },
+    {
+      "id": "CLR-07",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "پیوستگی زمینه"
+    },
+    {
+      "id": "CLR-08",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "بافت کاغذ"
+    },
+    {
+      "id": "CLR-09",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "سایه"
+    },
+    {
+      "id": "CLR-10",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "همبستگی کانال"
+    },
+    {
+      "id": "CLR-11",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "تراز سفیدی"
+    },
+    {
+      "id": "CLR-12",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "هیستوگرام محلی"
+    },
+    {
+      "id": "CLR-13",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "کاهش سطوح رنگ"
+    },
+    {
+      "id": "CLR-14",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "نقاط چاپ"
+    },
+    {
+      "id": "CLR-15",
+      "stage": "4",
+      "tool": "OpenCV • scikit-image",
+      "input": "color tiles",
+      "when": "تصویر رنگی با ناهماهنگی جوهر یا زمینه",
+      "limit": "پروفایل رنگ، نور و نوع چاپ مشترک کنترل شوند",
+      "test": "جهت بافت"
+    },
+    {
+      "id": "BND-01",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "ناپیوستگی مرز"
+    },
+    {
+      "id": "BND-02",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "قطع لبه"
+    },
+    {
+      "id": "BND-03",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "پرش گرادیان"
+    },
+    {
+      "id": "BND-04",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "محو تدریجی مرز"
+    },
+    {
+      "id": "BND-05",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "آثار blending"
+    },
+    {
+      "id": "BND-06",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "هاله نوشته"
+    },
+    {
+      "id": "BND-07",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "گذار رنگ در تصویر رنگی"
+    },
+    {
+      "id": "BND-08",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "مسیر درز"
+    },
+    {
+      "id": "BND-09",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "مرز مستطیلی"
+    },
+    {
+      "id": "BND-10",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "مرز نویز"
+    },
+    {
+      "id": "BND-11",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "شکست بافت"
+    },
+    {
+      "id": "BND-12",
+      "stage": "4",
+      "tool": "Scharr • LBP • SciPy",
+      "input": "ROI + rings",
+      "when": "حاشیه میدان حساس یا لکه مشکوک با زمینه کافی",
+      "limit": "قاب جدول و کادر چاپی را ماسک کن",
+      "test": "مرز تاری"
+    },
+    {
+      "id": "ERP-01",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "تکرار زمینه"
+    },
+    {
+      "id": "ERP-02",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "ناهماهنگی بافت بازسازی‌شده"
+    },
+    {
+      "id": "ERP-03",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "صافی بیش از انتظار"
+    },
+    {
+      "id": "ERP-04",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "افت آنتروپی"
+    },
+    {
+      "id": "ERP-05",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "بقایای متن"
+    },
+    {
+      "id": "ERP-06",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "سایه کاراکتر"
+    },
+    {
+      "id": "ERP-07",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "ناهماهنگی بازسازی زمینه"
+    },
+    {
+      "id": "ERP-08",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "افت نویز"
+    },
+    {
+      "id": "ERP-09",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "قطع الیاف قابل رؤیت"
+    },
+    {
+      "id": "ERP-10",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "قطع واترمارک موجود"
+    },
+    {
+      "id": "ERP-11",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "قطع طرح امنیتی موجود"
+    },
+    {
+      "id": "ERP-12",
+      "stage": "4",
+      "tool": "LBP • Gabor • high-pass",
+      "input": "background patches",
+      "when": "افت بافت یا شکست خط و زمینه در ROI",
+      "limit": "پس‌زمینه سفید چاپی یا حذف سایه اسکنر قابل استثناست",
+      "test": "شباهت وصله‌های زمینه"
+    },
+    {
+      "id": "CPM-01",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "هش قطعه یکسان"
+    },
+    {
+      "id": "CPM-02",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "شباهت تقریبی"
+    },
+    {
+      "id": "CPM-03",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "تطبیق نقاط کلیدی"
+    },
+    {
+      "id": "CPM-04",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "تطبیق مقاوم به چرخش"
+    },
+    {
+      "id": "CPM-05",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "تطبیق چندمقیاسی"
+    },
+    {
+      "id": "CPM-06",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "برازش affine"
+    },
+    {
+      "id": "CPM-07",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "نویز تکراری"
+    },
+    {
+      "id": "CPM-08",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "نقص جوهر تکراری"
+    },
+    {
+      "id": "CPM-09",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "تکرار امضا"
+    },
+    {
+      "id": "CPM-10",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "تکرار مهر"
+    },
+    {
+      "id": "CPM-11",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "تکرار بافت کاغذ"
+    },
+    {
+      "id": "CPM-12",
+      "stage": "4",
+      "tool": "ORB → SIFT • RANSAC",
+      "input": "patch descriptors",
+      "when": "الگوی تکرار در همان فایل یا مسیر ممیزی",
+      "limit": "لوگو و رقم یکسان طبیعی است؛ هندسه و زمینه مشترک لازم است",
+      "test": "تعداد inlier و خطای بازفرافکنی"
+    },
+    {
+      "id": "SIG-01",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "هندسه مهر"
+    },
+    {
+      "id": "SIG-02",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "زاویه"
+    },
+    {
+      "id": "SIG-03",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "تیرگی"
+    },
+    {
+      "id": "SIG-04",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "رنگ در تصویر رنگی"
+    },
+    {
+      "id": "SIG-05",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "بافت پیرامون"
+    },
+    {
+      "id": "SIG-06",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "تکرار پیکسل"
+    },
+    {
+      "id": "SIG-07",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "تکرار نویز"
+    },
+    {
+      "id": "SIG-08",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "تکرار نقص مهر"
+    },
+    {
+      "id": "SIG-09",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "شباهت امضا بین صفحات"
+    },
+    {
+      "id": "SIG-10",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "رابطه با جدول"
+    },
+    {
+      "id": "SIG-11",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "هم‌پوشانی متن"
+    },
+    {
+      "id": "SIG-12",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "حاشیه غیرطبیعی"
+    },
+    {
+      "id": "SIG-13",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "شباهت زمینه"
+    },
+    {
+      "id": "SIG-14",
+      "stage": "4",
+      "tool": "OpenCV • ORB",
+      "input": "stamp mask",
+      "when": "وجود مهر یا امضای قابل جداسازی؛ مقایسه فقط در همان فایل",
+      "limit": "هویت صاحب امضا و اعتبار حقوقی قابل استنتاج نیست",
+      "test": "اختلاف وضوح"
+    },
+    {
+      "id": "SIG-15",
+      "stage": "6",
+      "tool": "off",
+      "input": "history",
+      "when": "خارج از دامنه",
+      "limit": "بدون جست‌وجوی پرونده دیگر",
+      "test": "سابقه استفاده از مهر"
+    },
+    {
+      "id": "PRT-01",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "نوار دوره‌ای"
+    },
+    {
+      "id": "PRT-02",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "فرکانس هافتون"
+    },
+    {
+      "id": "PRT-03",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "زاویه هافتون"
+    },
+    {
+      "id": "PRT-04",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "پخش جوهر"
+    },
+    {
+      "id": "PRT-05",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "الگوی جذب ظاهری"
+    },
+    {
+      "id": "PRT-06",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "توزیع تونر"
+    },
+    {
+      "id": "PRT-07",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "گسترش نقاط"
+    },
+    {
+      "id": "PRT-08",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "نقاط افتاده"
+    },
+    {
+      "id": "PRT-09",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "نقص هد"
+    },
+    {
+      "id": "PRT-10",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "چگالی تونر"
+    },
+    {
+      "id": "PRT-11",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "تراز تغذیه کاغذ"
+    },
+    {
+      "id": "PRT-12",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "دوره نقص مکانیکی"
+    },
+    {
+      "id": "PRT-13",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "سازگاری فناوری چاپ"
+    },
+    {
+      "id": "PRT-14",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "شکل نقاط"
+    },
+    {
+      "id": "PRT-15",
+      "stage": "4",
+      "tool": "FFT • Gabor • morphology",
+      "input": "print tiles",
+      "when": "چاپ فیزیکی محتمل با جزئیات نقطه قابل تفکیک",
+      "limit": "سربرگ و متن ممکن است جدا چاپ شوند؛ انتساب قطعی دستگاه ممنوع",
+      "test": "وضوح مؤثر چاپ"
+    },
+    {
+      "id": "THR-01",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "شبکه نقطه"
+    },
+    {
+      "id": "THR-02",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "تیرگی"
+    },
+    {
+      "id": "THR-03",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "فاصله نقاط"
+    },
+    {
+      "id": "THR-04",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "ستون ناقص"
+    },
+    {
+      "id": "THR-05",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "رستر حروف"
+    },
+    {
+      "id": "THR-06",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "فاصله خطوط"
+    },
+    {
+      "id": "THR-07",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "گسترش حرارتی"
+    },
+    {
+      "id": "THR-08",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "کم‌رنگی"
+    },
+    {
+      "id": "THR-09",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "جهت تغذیه"
+    },
+    {
+      "id": "THR-10",
+      "stage": "4",
+      "tool": "FFT • OpenCV",
+      "input": "thermal tiles",
+      "when": "رسید حرارتی محتمل و نقاط قابل تفکیک",
+      "limit": "کاغذ فرسوده و هد معیوب توضیح جایگزین‌اند",
+      "test": "تراز رستر"
+    },
+    {
+      "id": "LGT-01",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "میدان نور"
+    },
+    {
+      "id": "LGT-02",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "جهت سایه"
+    },
+    {
+      "id": "LGT-03",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "نرمی سایه"
+    },
+    {
+      "id": "LGT-04",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "بازتاب آینه‌ای"
+    },
+    {
+      "id": "LGT-05",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "افت نور گوشه"
+    },
+    {
+      "id": "LGT-06",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "افت تدریجی نور"
+    },
+    {
+      "id": "LGT-07",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "تراز سفیدی در رنگی"
+    },
+    {
+      "id": "LGT-08",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "اشباع"
+    },
+    {
+      "id": "LGT-09",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "نوردهی محلی"
+    },
+    {
+      "id": "LGT-10",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "پیوستگی بازتاب"
+    },
+    {
+      "id": "LGT-11",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "انحنای کاغذ"
+    },
+    {
+      "id": "LGT-12",
+      "stage": "4",
+      "tool": "OpenCV • robust surface fit",
+      "input": "paper mask",
+      "when": "سطح فیزیکی قابل مشاهده و تغییر نور یا سایه",
+      "limit": "فیلتر سند و منابع متعدد نور را لحاظ کن",
+      "test": "پیوستگی تاخوردگی"
+    },
+    {
+      "id": "OPT-01",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "انحراف رنگی در RGB"
+    },
+    {
+      "id": "OPT-02",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "اعوجاج لنز"
+    },
+    {
+      "id": "OPT-03",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "اعوجاج شعاعی"
+    },
+    {
+      "id": "OPT-04",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "اعوجاج مماسی"
+    },
+    {
+      "id": "OPT-05",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "عمق میدان"
+    },
+    {
+      "id": "OPT-06",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "تاری فوکوس"
+    },
+    {
+      "id": "OPT-07",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "تاری حرکت"
+    },
+    {
+      "id": "OPT-08",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "جهت تاری"
+    },
+    {
+      "id": "OPT-09",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "برآورد PSF"
+    },
+    {
+      "id": "OPT-10",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "وضوح اپتیکی"
+    },
+    {
+      "id": "OPT-11",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "دموزاییک در RGB"
+    },
+    {
+      "id": "OPT-12",
+      "stage": "4",
+      "tool": "OpenCV • edge spread",
+      "input": "camera tiles",
+      "when": "قرینه عکاسی و لبه کافی در موقعیت‌های مشابه",
+      "limit": "اصلاح لنز، فوکوس متغیر و اسکن دیجیتال اثر را حذف می‌کنند",
+      "test": "اشباع حسگر"
+    },
+    {
+      "id": "FRQ-01",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "FFT کلی"
+    },
+    {
+      "id": "FRQ-02",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "FFT محلی"
+    },
+    {
+      "id": "FRQ-03",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "DCT"
+    },
+    {
+      "id": "FRQ-04",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "موجک Haar"
+    },
+    {
+      "id": "FRQ-05",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "هرم Laplacian"
+    },
+    {
+      "id": "FRQ-06",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "هرم Gaussian"
+    },
+    {
+      "id": "FRQ-07",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "قله فرکانس"
+    },
+    {
+      "id": "FRQ-08",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "آنتروپی طیف"
+    },
+    {
+      "id": "FRQ-09",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "چگالی توان"
+    },
+    {
+      "id": "FRQ-10",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "همبستگی فاز"
+    },
+    {
+      "id": "FRQ-11",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "طیف جهت‌دار"
+    },
+    {
+      "id": "FRQ-12",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "تناوب"
+    },
+    {
+      "id": "FRQ-13",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "انرژی باند"
+    },
+    {
+      "id": "FRQ-14",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "باقیمانده فرکانس بالا"
+    },
+    {
+      "id": "FRQ-15",
+      "stage": "4",
+      "tool": "SciPy FFT • PyWavelets • OpenCV",
+      "input": "windowed tiles",
+      "when": "نشانه تناوب یا تغییر مقیاس یا بازعکاسی",
+      "limit": "شبکه متن و جدول می‌تواند قله طیفی بسازد",
+      "test": "مبدأ شبکه فقط برای JPEG"
+    },
+    {
+      "id": "STA-01",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "آنتروپی شانون"
+    },
+    {
+      "id": "STA-02",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "آنتروپی مشترک"
+    },
+    {
+      "id": "STA-03",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "اطلاعات متقابل"
+    },
+    {
+      "id": "STA-04",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "کشیدگی"
+    },
+    {
+      "id": "STA-05",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "چولگی"
+    },
+    {
+      "id": "STA-06",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "MAD"
+    },
+    {
+      "id": "STA-07",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "فاصله ماهالانوبیس با کوواریانس پایدار"
+    },
+    {
+      "id": "STA-08",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "فاصله Wasserstein"
+    },
+    {
+      "id": "STA-09",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "واگرایی Jensen–Shannon"
+    },
+    {
+      "id": "STA-10",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "آزمون KS برای نمونه مستقل"
+    },
+    {
+      "id": "STA-11",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "LBP"
+    },
+    {
+      "id": "STA-12",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "GLCM و Haralick"
+    },
+    {
+      "id": "STA-13",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "Moran I"
+    },
+    {
+      "id": "STA-14",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "پرت مکانی"
+    },
+    {
+      "id": "STA-15",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "نقطه تغییر"
+    },
+    {
+      "id": "STA-16",
+      "stage": "4",
+      "tool": "SciPy • scikit-image • NumPy",
+      "input": "matched samples",
+      "when": "مقایسه نواحی هم‌نوع با تعداد نمونه مؤثر کافی",
+      "limit": "آزمون‌های متعدد و همبستگی فضایی کنترل شوند",
+      "test": "کوواریانس مقاوم"
+    },
+    {
+      "id": "STA-17",
+      "stage": "5",
+      "tool": "scikit-learn • PyOD • Anomalib",
+      "input": "feature vectors",
+      "when": "فقط مدل آفلاین آموزش‌دیده معتبر یا نمونه کافی همان فایل",
+      "limit": "آزمایشی؛ با تغییر دامنه امتیاز نده",
+      "test": "Isolation Forest"
+    },
+    {
+      "id": "STA-18",
+      "stage": "5",
+      "tool": "scikit-learn • PyOD • Anomalib",
+      "input": "feature vectors",
+      "when": "فقط مدل آفلاین آموزش‌دیده معتبر یا نمونه کافی همان فایل",
+      "limit": "آزمایشی؛ با تغییر دامنه امتیاز نده",
+      "test": "Local Outlier Factor"
+    },
+    {
+      "id": "STA-19",
+      "stage": "5",
+      "tool": "scikit-learn • PyOD • Anomalib",
+      "input": "feature vectors",
+      "when": "فقط مدل آفلاین آموزش‌دیده معتبر یا نمونه کافی همان فایل",
+      "limit": "آزمایشی؛ با تغییر دامنه امتیاز نده",
+      "test": "One Class SVM"
+    },
+    {
+      "id": "STA-20",
+      "stage": "5",
+      "tool": "scikit-learn • PyOD • Anomalib",
+      "input": "feature vectors",
+      "when": "فقط مدل آفلاین آموزش‌دیده معتبر یا نمونه کافی همان فایل",
+      "limit": "آزمایشی؛ با تغییر دامنه امتیاز نده",
+      "test": "PatchCore روی قطعه هم‌تراز"
+    },
+    {
+      "id": "REC-01",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "اسکرین‌شات مستقیم از ابعاد و باقیمانده UI و رندر"
+    },
+    {
+      "id": "REC-02",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "عکاسی از نمایشگر با موآره و زیرپیکسل"
+    },
+    {
+      "id": "REC-03",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "نوار نوسازی یا PWM"
+    },
+    {
+      "id": "REC-04",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "بازتاب و اعوجاج رنگی"
+    },
+    {
+      "id": "REC-05",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "چاپ و عکاسی با اثر شبکه دوم"
+    },
+    {
+      "id": "REC-06",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "اسکن و اصلاح خودکار پرسپکتیو"
+    },
+    {
+      "id": "REC-07",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "تداخل فشرده‌سازی با شبکه چاپ"
+    },
+    {
+      "id": "REC-08",
+      "stage": "4",
+      "tool": "FFT • Haar • OpenCV",
+      "input": "raster + geometry",
+      "when": "تعیین مسیر پردازش در صورت وجود شواهد تصویری",
+      "limit": "این‌ها منشأ احتمالی‌اند، مسیر ورود از گالری قابل اثبات نیست",
+      "test": "تفکیک تصویر دیجیتال از فیزیکی با گزینه نامعلوم"
+    },
+    {
+      "id": "AIM-01",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "TruFor برای صحنه عمومی و نقشه اعتماد"
+    },
+    {
+      "id": "AIM-02",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "DTD برای تغییر متن خوانا"
+    },
+    {
+      "id": "AIM-03",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "CAT-Net برای شواهد JPEG سازگار"
+    },
+    {
+      "id": "AIM-04",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "LC-DF-For-DPAD برای عکس نمایشگر"
+    },
+    {
+      "id": "AIM-05",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "SpliceBuster برای ترکیب بافت"
+    },
+    {
+      "id": "AIM-06",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "NoiseSniffer برای ناهماهنگی نویز"
+    },
+    {
+      "id": "AIM-07",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "IML-ViT به عنوان رقیب آزمایشی"
+    },
+    {
+      "id": "AIM-08",
+      "stage": "5",
+      "tool": "PyTorch → ONNX Runtime",
+      "input": "اصل + ماسک + ROI",
+      "when": "مسیر مبهم، حساس یا نمونه ممیزی؛ فقط مدل متناسب طبق راهنما",
+      "limit": "نیازمند وزن معتبر، مجوز، کالیبراسیون و کنترل داده خارج از دامنه",
+      "test": "مدل بازسازی مولد برای inpainting فقط با اعتبارسنجی محلی"
+    },
+    {
+      "id": "CRS-01",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "EXIF و ابعاد"
+    },
+    {
+      "id": "CRS-02",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "مدل ادعایی و encoder با قواعد محلی معتبر"
+    },
+    {
+      "id": "CRS-03",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "پیش‌نمایش و تصویر پس از هم‌ترازی"
+    },
+    {
+      "id": "CRS-04",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "Creator و ساختار PDF"
+    },
+    {
+      "id": "CRS-05",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "OCR و متن PDF"
+    },
+    {
+      "id": "CRS-06",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "متن و QR آفلاین"
+    },
+    {
+      "id": "CRS-07",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "QR و مشخصات صادرکننده چاپ‌شده"
+    },
+    {
+      "id": "CRS-08",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "تاریخ تگ و تاریخ قابل مشاهده"
+    },
+    {
+      "id": "CRS-09",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "فونت و نویز"
+    },
+    {
+      "id": "CRS-10",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "وضوح و چاپ"
+    },
+    {
+      "id": "CRS-11",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "پرسپکتیو و متن"
+    },
+    {
+      "id": "CRS-12",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "دو شاهد مستقل همان فایل",
+      "when": "فقط وقتی هر دو طرف موجود و تطبیق مکانی یا زمانی معتبر است",
+      "limit": "اختلاف را با توضیح جایگزین ثبت کن",
+      "test": "نور و بافت"
+    },
+    {
+      "id": "CRS-13",
+      "stage": "6",
+      "tool": "off",
+      "input": "business",
+      "when": "خارج دامنه",
+      "limit": "بدون محاسبه خسارت",
+      "test": "مبلغ و حسابداری"
+    },
+    {
+      "id": "CRS-14",
+      "stage": "6",
+      "tool": "off",
+      "input": "business",
+      "when": "خارج دامنه",
+      "limit": "بدون محاسبه خسارت",
+      "test": "عدد و حروف"
+    },
+    {
+      "id": "CRS-15",
+      "stage": "6",
+      "tool": "off",
+      "input": "business",
+      "when": "خارج دامنه",
+      "limit": "بدون محاسبه خسارت",
+      "test": "قالب فروشنده و آرشیو"
+    },
+    {
+      "id": "CRS-16",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "stamp + page",
+      "when": "وجود ناحیه معتبر",
+      "limit": "امضای تصویری ممکن است ثابت باشد",
+      "test": "امضا و تکرار در همان سند"
+    },
+    {
+      "id": "CRS-17",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "stamp + page",
+      "when": "وجود ناحیه معتبر",
+      "limit": "امضای تصویری ممکن است ثابت باشد",
+      "test": "مهر و زمینه"
+    },
+    {
+      "id": "CRS-18",
+      "stage": "6",
+      "tool": "off",
+      "input": "payment",
+      "when": "خارج دامنه",
+      "limit": "بدون استعلام",
+      "test": "تصویر و تراکنش"
+    },
+    {
+      "id": "CRS-19",
+      "stage": "4",
+      "tool": "Evidence join",
+      "input": "history + revisions",
+      "when": "وجود نسخه قبلی قابل بازیابی",
+      "limit": "زمان ثبت‌شده قابل جعل است",
+      "test": "تاریخچه و نسخه‌های PDF"
+    },
+    {
+      "id": "CRS-20",
+      "stage": "6",
+      "tool": "off",
+      "input": "history",
+      "when": "خارج دامنه",
+      "limit": "بدون سابقه",
+      "test": "اطلاعات و سوابق سامانه"
+    },
+    {
+      "id": "DEV-01",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "جدول فشرده‌سازی"
+    },
+    {
+      "id": "DEV-02",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "ساختار thumbnail"
+    },
+    {
+      "id": "DEV-03",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "ترتیب تگ‌ها"
+    },
+    {
+      "id": "DEV-04",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "پروفایل رنگ"
+    },
+    {
+      "id": "DEV-05",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "انکودر"
+    },
+    {
+      "id": "DEV-06",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "مشخصات لنز"
+    },
+    {
+      "id": "DEV-07",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "MakerNotes"
+    },
+    {
+      "id": "DEV-08",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "فرمت"
+    },
+    {
+      "id": "DEV-09",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "نسخه سیستم‌عامل"
+    },
+    {
+      "id": "DEV-10",
+      "stage": "5",
+      "tool": "ExifTool • local profile",
+      "input": "device claim",
+      "when": "فقط در صورت وجود پروفایل ایستای اعتبارسنجی‌شده در بسته، پیش‌فرض خاموش",
+      "limit": "نسخه سیستم و حالت دوربین اثرگذارند؛ بدون مرجع نامعلوم",
+      "test": "ترتیب قطعات فایل"
+    },
+    {
+      "id": "QLT-01",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "کیفیت پایین دلیل جعل نیست"
+    },
+    {
+      "id": "QLT-02",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "نبود EXIF خنثی"
+    },
+    {
+      "id": "QLT-03",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "اپ اسکن خنثی"
+    },
+    {
+      "id": "QLT-04",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "فونت بدون مرجع ناکافی"
+    },
+    {
+      "id": "QLT-05",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "اختلاف OCR ناکافی"
+    },
+    {
+      "id": "QLT-06",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "بازفشرده‌سازی ناکافی"
+    },
+    {
+      "id": "QLT-07",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "اسکرین‌شات ناکافی"
+    },
+    {
+      "id": "QLT-08",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "خطای مدل به معنی سلامت نیست"
+    },
+    {
+      "id": "QLT-09",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "عدم شمارش مضاعف"
+    },
+    {
+      "id": "QLT-10",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "کنترل خارج از دامنه"
+    },
+    {
+      "id": "QLT-11",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "آستانه مخصوص نوع سند"
+    },
+    {
+      "id": "QLT-12",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "ثبت نسخه‌ها"
+    },
+    {
+      "id": "QLT-13",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "آزمون بازتولید"
+    },
+    {
+      "id": "QLT-14",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "بازبینی انسانی"
+    },
+    {
+      "id": "QLT-15",
+      "stage": "7",
+      "tool": "decision policy",
+      "input": "evidence ledger",
+      "when": "همه گزارش‌ها پیش از نهایی‌سازی",
+      "limit": "تخلف از سیاست مانع نهایی‌شدن عادی است",
+      "test": "پایش خطا به تفکیک سند"
+    }
+  ]
+}

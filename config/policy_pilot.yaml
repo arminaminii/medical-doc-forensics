@@ -1,0 +1,35 @@
+# Pilot Decision Policy Profile (Guide.html Sections 1, 7 & 8)
+policy_version: "pilot-v1.0"
+profile_id: "medical_claim_default"
+calibrated_probability_enabled: false  # probability remains null until pilot calibration
+
+guardrails:
+  l6_disabled_rules:
+    - NOI-04
+    - SIG-15
+    - CRS-13
+    - CRS-14
+    - CRS-15
+    - CRS-18
+    - CRS-20
+  forbidden_operations:
+    - external_network_lookup
+    - qr_url_fetch
+    - cross_case_comparison
+    - cross_user_comparison
+    - fraud_or_legal_verdict
+  require_two_independent_families_for_localized_change: true
+  absent_exif_is_neutral: true
+  scanner_app_is_neutral: true
+  low_quality_not_forgery: true
+  model_error_never_equals_clean: true
+
+thresholds:
+  pdf_render_dpi: 200
+  max_file_bytes: 26214400  # 25 MB
+  max_pages: 30
+  max_pixels: 50000000      # 50 MP decompression-bomb limit
+  fnt04_robust_z_cutoff: 3.5
+  boundary_noise_se_z_cutoff: 15.0
+  moire_off_axis_peak_cutoff: 180.0
+  copymove_ransac_inliers_cutoff: 30

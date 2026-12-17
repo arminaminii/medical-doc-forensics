@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medical-doc-forensics"
+version = "1.0.0"
+description = "Single-file Medical Document & Image Authenticity/Tampering Analysis Platform (L0-L7, 397 Rules)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Proprietary"}
+authors = [
+    {name = "Medical Doc Forensics Team"}
+]
+dependencies = [
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "opencv-python-headless>=4.9.0",
+    "Pillow>=10.3.0",
+    "pypdf>=4.2.0",
+    "pypdfium2>=4.30.0",
+    "pdfplumber>=0.11.0",
+    "python-magic>=0.4.27",
+]
+
+[project.optional-dependencies]
+prod = [
+    "celery[redis]>=5.4.0",
+    "kombu>=5.3.7",
+    "redis>=5.0.4",
+    "psycopg[binary]>=3.1.18",
+    "SQLAlchemy>=2.0.30",
+    "prometheus-client>=0.20.0",
+    "PyYAML>=6.0.1",
+]
+dev = [
+    "httpx>=0.27.0",
+    "reportlab>=4.2.0",
+    "pytest>=8.2.0",
+    "ruff>=0.4.4",
+]
+
+[project.scripts]
+docforensics-api = "docforensics.api.app:main"
+docforensics-capacity = "scripts.capacity_calc:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
