@@ -11,7 +11,9 @@ from ..core.schemas import ForensicReport
 from ..pipeline.context import JobContext
 from ..pipeline.orchestrator import ForensicOrchestrator
 from ..storage.database import ForensicDatabase
+from ..storage.postgres import build_database
 from ..storage.local import LocalObjectStore
+from ..storage.s3 import build_object_store
 from .celery_app import celery_app
 
 

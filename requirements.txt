@@ -29,3 +29,9 @@ PyYAML>=6.0.1
 httpx>=0.27.0
 reportlab>=4.2.0
 pytest>=8.2.0
+
+# Production Extensions (S3/MinIO, Migrations, PDF Crypto Sig, HEIC)
+boto3>=1.34.0
+alembic>=1.13.0
+pyHanko>=0.24.0
+pillow-heif>=0.16.0

@@ -36,8 +36,11 @@ class ProvenancePlugin(BasePlugin):
         has_c2pa = b"c2pa" in data[:65536] or b"jumb" in data[:65536]
         pdf_sigs: List[Dict[str, Any]] = []
 
+        crypto_checks: List[Dict[str, Any]] = []
         if ctx.mime_type == "application/pdf":
             pdf_sigs = self._inspect_pdf_signatures(data)
+            if pdf_sigs:
+                crypto_checks = self._verify_with_pyhanko(data)
 
         if not has_c2pa and not pdf_sigs:
             ctx.provenance = {"present": False, "verified_capture": False}
@@ -71,6 +74,7 @@ class ProvenancePlugin(BasePlugin):
             "present": True,
             "has_c2pa": has_c2pa,
             "pdf_signatures": pdf_sigs,
+            "crypto_checks": crypto_checks,
             "covers_eof": covers_eof,
             "post_sig_bytes": post_sig_bytes,
             "post_sig_annotation_only": post_sig_annotation_only,
@@ -115,3 +119,32 @@ class ProvenancePlugin(BasePlugin):
             except Exception:
                 pass
         return sigs
+
+    @staticmethod
+    def _verify_with_pyhanko(data: bytes) -> List[Dict[str, Any]]:
+        """Cryptographically verify PDF signatures using pyHanko when available (offline mode)."""
+        results: List[Dict[str, Any]] = []
+        try:
+            from pyhanko.pdf_utils.reader import PdfFileReader  # type: ignore
+            from pyhanko.sign.validation import validate_pdf_signature  # type: ignore
+        except Exception:
+            return results
+        try:
+            reader = PdfFileReader(io.BytesIO(data), strict=False)
+            for sig in getattr(reader, "embedded_signatures", []):
+                try:
+                    status = validate_pdf_signature(sig)
+                    results.append(
+                        {
+                            "field_name": getattr(sig, "field_name", None),
+                            "intact": bool(getattr(status, "intact", False)),
+                            "valid": bool(getattr(status, "valid", False)),
+                            "coverage": str(getattr(status, "coverage", "unknown")),
+                            "md_algorithm": str(getattr(status, "md_algorithm", "")),
+                        }
+                    )
+                except Exception as exc:
+                    results.append({"field_name": getattr(sig, "field_name", None), "error": str(exc)})
+        except Exception:
+            pass
+        return results

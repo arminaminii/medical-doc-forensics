@@ -47,6 +47,18 @@ class Settings:
     database_url: str = field(
         default_factory=lambda: os.getenv("DATABASE_URL", "")
     )
+    s3_bucket: str = field(
+        default_factory=lambda: os.getenv("DOCFORENSICS_S3_BUCKET", "")
+    )
+    s3_endpoint_url: str = field(
+        default_factory=lambda: os.getenv("DOCFORENSICS_S3_ENDPOINT", "")
+    )
+    s3_region: str = field(
+        default_factory=lambda: os.getenv("DOCFORENSICS_S3_REGION", "us-east-1")
+    )
+    s3_prefix: str = field(
+        default_factory=lambda: os.getenv("DOCFORENSICS_S3_PREFIX", "")
+    )
     rules_catalog_path: Path = field(
         default_factory=lambda: Path(
             os.getenv(

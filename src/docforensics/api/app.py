@@ -19,7 +19,9 @@ from ..core.security import extract_safe_extension
 from ..pipeline.orchestrator import ForensicOrchestrator
 from ..plugins.l0_ingestion import detect_magic_signature
 from ..storage.database import ForensicDatabase
+from ..storage.postgres import build_database
 from ..storage.local import LocalObjectStore
+from ..storage.s3 import build_object_store
 from ..worker.tasks import execute_forensic_job
 from .ui import DASHBOARD_HTML
 

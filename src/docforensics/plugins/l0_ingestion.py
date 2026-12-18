@@ -40,6 +40,25 @@ _MAGIC_PREFIXES: Tuple[Tuple[bytes, str], ...] = (
 )
 
 
+
+_HEIF_REGISTERED = False
+
+
+def register_heif_support() -> bool:
+    """Register pillow-heif opener lazily when HEIC support is enabled by config."""
+    global _HEIF_REGISTERED
+    if _HEIF_REGISTERED:
+        return True
+    try:
+        import pillow_heif  # type: ignore
+
+        pillow_heif.register_heif_opener()
+        _HEIF_REGISTERED = True
+        return True
+    except Exception:
+        return False
+
+
 def detect_magic_signature(data: bytes) -> Optional[str]:
     for sig, mime in _MAGIC_PREFIXES:
         if data.startswith(sig):
@@ -111,6 +130,8 @@ class IngestionGatePlugin(BasePlugin):
         t0 = time.perf_counter()
         data = ctx.raw_bytes
         settings = ctx.settings
+        if settings.enable_heic:
+            register_heif_support()
 
         # ING-01: SHA-256 and actual byte length
         ctx.byte_length = len(data)
