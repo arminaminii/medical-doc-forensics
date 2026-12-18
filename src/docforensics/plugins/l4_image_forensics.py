@@ -238,17 +238,29 @@ class ImageForensicsDeepPlugin(BasePlugin):
                     z_map = diff / np.maximum(0.05, se)
                     ratio_map = (im_s + 0.1) / (rm_s + 0.1)
 
-                    hit_bnd = gv & (diff > 2.2) & (z_map > 15.0) & ((ratio_map < 0.35) | (ratio_map > 2.8))
+                    def _near_text(cx_i: int, cy_i: int) -> bool:
+                        if not pctx.roi_boxes and not pctx.ocr_text_boxes:
+                            return True  # pure image without OCR boxes: allow global check
+                        # Require window to sit within 48px of an OCR/text box (avoids blank margins, logos & lab charts)
+                        for tb in (pctx.roi_boxes or pctx.ocr_text_boxes):
+                            tx0, ty0, tx1, ty1 = tb.bbox
+                            if cx_i + 48 >= tx0 and cx_i - 48 <= tx1 and cy_i + 48 >= ty0 and cy_i - 48 <= ty1:
+                                return True
+                        return False
+
+                    hit_bnd = gv & (diff > 2.2) & (z_map > 15.0) & (((ratio_map < 0.35) & (im_s < 2.2)) | ((ratio_map > 2.8) & (rm_s < 0.95)))
                     if np.any(hit_bnd):
                         iy, ix = np.unravel_index(int(np.argmax(np.where(hit_bnd, z_map, -1.0))), z_map.shape)
                         cy, cx = int(ys[iy]), int(xs[ix])
-                        bnd_anomalies.append((max(0, cx - 32), max(0, cy - 32), min(w, cx + 32), min(h, cy + 32), float(z_map[iy, ix])))
+                        if _near_text(cx, cy):
+                            bnd_anomalies.append((max(0, cx - 32), max(0, cy - 32), min(w, cx + 32), min(h, cy + 32), float(z_map[iy, ix])))
 
-                    hit_erp = gv & (rm_s > 2.0) & (im_s < rm_s * 0.25) & (z_map > 12.0)
+                    hit_erp = gv & (rm_s > 2.0) & (im_s < 0.30) & (im_s < rm_s * 0.25) & (z_map > 12.0)
                     if np.any(hit_erp):
                         iy, ix = np.unravel_index(int(np.argmax(np.where(hit_erp, z_map, -1.0))), z_map.shape)
                         cy, cx = int(ys[iy]), int(xs[ix])
-                        erp_anomalies.append((max(0, cx - 32), max(0, cy - 32), min(w, cx + 32), min(h, cy + 32), float(z_map[iy, ix])))
+                        if _near_text(cx, cy):
+                            erp_anomalies.append((max(0, cx - 32), max(0, cy - 32), min(w, cx + 32), min(h, cy + 32), float(z_map[iy, ix])))
 
         # Also check explicit OCR ROI rings (up to 30 sensitive boxes)
         candidate_boxes = [b.bbox for b in pctx.roi_boxes[:30]]
@@ -285,6 +297,21 @@ class ImageForensicsDeepPlugin(BasePlugin):
 
         top_bnd = max(bnd_anomalies, key=lambda t: t[4]) if bnd_anomalies else None
         top_erp = max(erp_anomalies, key=lambda t: t[4]) if erp_anomalies else None
+
+        # v5: Mechanical photocopy/laser-drum banding creates full-width contrast/noise drops (NOT localized erasure)
+        if pctx.features.get("has_printer_banding", False):
+            if top_bnd is not None or top_erp is not None:
+                shadow = ctx.shared_features.setdefault("shadow_results", [])
+                shadow.append(
+                    {
+                        "page": pnum,
+                        "suppressed_rules": [r for r, v in (("BND-10", top_bnd), ("ERP-08", top_erp)) if v is not None],
+                        "reason": "mechanical_printer_or_photocopy_banding",
+                        "banding_lines": pctx.features.get("banding_lines", 0),
+                    }
+                )
+            top_bnd = None
+            top_erp = None
 
         for i in range(1, 13):
             rid = f"BND-{i:02d}"

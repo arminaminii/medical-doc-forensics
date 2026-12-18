@@ -21,6 +21,7 @@ from ..core.enums import PageType, RuleStatus
 from ..core.schemas import PluginSpec
 from ..pipeline.context import JobContext, PageContext, TextBox
 from .base import BasePlugin
+from .l2_preprocess_v5 import extract_native_pdf_xobject_image
 
 
 class PDFStructurePlugin(BasePlugin):
@@ -209,17 +210,23 @@ class PDFStructurePlugin(BasePlugin):
                         covered_mask[iy0:iy1, ix0:ix1] = 1
                     img_area_ratio = float(covered_mask.mean())
 
-                    # Extract native DCTDecode (JPEG) bytes directly from pypdf XObject without re-encoding
+                    # v5: Extract native XObject image (supports ['/FlateDecode', '/DCTDecode'] e.g. PDFsharp!)
                     filters_seen: List[str] = []
-                    try:
-                        for img_file in pypdf_page.images:
-                            if img_file.name.lower().endswith((".jpg", ".jpeg")) and pctx.native_jpeg_bytes is None:
-                                pctx.native_jpeg_bytes = img_file.data
-                                filters_seen.append("DCTDecode")
-                            else:
-                                filters_seen.append(img_file.name.split(".")[-1])
-                    except Exception:
-                        pass
+                    nat_rgb, nat_jpeg, nat_filters, xobj_img_count = extract_native_pdf_xobject_image(pypdf_page)
+                    if nat_filters:
+                        filters_seen.extend(nat_filters)
+                    if nat_jpeg is not None and pctx.native_jpeg_bytes is None:
+                        pctx.native_jpeg_bytes = nat_jpeg
+                    if not filters_seen:
+                        try:
+                            for img_file in pypdf_page.images:
+                                if img_file.name.lower().endswith((".jpg", ".jpeg")) and pctx.native_jpeg_bytes is None:
+                                    pctx.native_jpeg_bytes = img_file.data
+                                    filters_seen.append("DCTDecode")
+                                else:
+                                    filters_seen.append(img_file.name.split(".")[-1])
+                        except Exception:
+                            pass
 
                     # Annotations
                     annots = pypdf_page.get("/Annots")
@@ -230,6 +237,9 @@ class PDFStructurePlugin(BasePlugin):
                     has_large_img = img_area_ratio >= 0.65
                     if has_large_img and not has_text:
                         pctx.page_type = PageType.RASTER
+                    elif xobj_img_count == 1 and not has_text and len(rects) == 0 and nat_rgb is not None:
+                        # Single-image wrapper PDF (e.g. narrow thermal receipt placed on A4 by PDFsharp)
+                        pctx.page_type = PageType.RASTER
                     elif has_large_img and has_text:
                         pctx.page_type = PageType.MIXED
                         ctx.triggers.add("ocr_pdf_cross_check")
@@ -237,6 +247,29 @@ class PDFStructurePlugin(BasePlugin):
                         pctx.page_type = PageType.VECTOR
                     else:
                         pctx.page_type = PageType.RASTER if pl_images else PageType.UNKNOWN
+
+                    # v5: For pure single-image raster PDFs, analyze the native XObject pixels directly
+                    # (eliminates PDFsharp white margins, PDFium upscaling artifacts, and cuts latency 3-5x!)
+                    if (
+                        pctx.page_type == PageType.RASTER
+                        and xobj_img_count == 1
+                        and not has_text
+                        and len(rects) == 0
+                        and annots_count == 0
+                        and nat_rgb is not None
+                        and nat_rgb.shape[0] >= 64
+                        and nat_rgb.shape[1] >= 64
+                    ):
+                        pctx.native_rgb = nat_rgb
+                        pctx.coords = CoordinateSpace(
+                            page=pnum,
+                            width=nat_rgb.shape[1],
+                            height=nat_rgb.shape[0],
+                            pdf_width_pt=float(pw_pt),
+                            pdf_height_pt=float(ph_pt),
+                            render_scale=1.0,
+                        )
+                        pctx.features["native_pdf_image_extracted"] = True
 
                     page_types_summary.append(pctx.page_type.value)
                     pctx.pdf_info = {

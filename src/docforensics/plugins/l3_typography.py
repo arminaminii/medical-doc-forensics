@@ -189,8 +189,10 @@ class TypographyGeometryPlugin(BasePlugin):
 
         # Section 6: Never apply printed font metrics to handwritten documents
         # QLT-04: Do not run printed-font stroke-width outlier checks across heterogeneous multi-document collages or handwritten sheets
-        if (DocumentLabel.HANDWRITTEN in pctx.labels and DocumentLabel.PRINTED not in pctx.labels) or (
-            (pctx.features.get("is_multi_document") or pctx.features.get("has_table_background")) and DocumentLabel.HANDWRITTEN in pctx.labels
+        if (
+            (DocumentLabel.HANDWRITTEN in pctx.labels and DocumentLabel.PRINTED not in pctx.labels)
+            or ((pctx.features.get("is_multi_document") or pctx.features.get("has_table_background")) and DocumentLabel.HANDWRITTEN in pctx.labels)
+            or bool(pctx.features.get("has_printer_banding", False))
         ):
             self.emit_many_status(
                 ctx,
@@ -214,12 +216,19 @@ class TypographyGeometryPlugin(BasePlugin):
             return
 
         # Separate peer groups by role & scale (never compare titles against regular body/amounts! Section 6 & T11)
-        body_boxes = [b for b in boxes if b.role != "title" and (b.bbox[3] - b.bbox[1]) >= 8]
-        # Compute per-box glyph & stroke metrics
+        page_w = gray.shape[1]
+        body_boxes = [b for b in boxes if b.role != "title" and (b.bbox[3] - b.bbox[1]) >= 14]
+        # Compute per-box glyph & stroke metrics (v5: exclude horizontal/vertical table rules, headers & tiny fragments!)
         box_metrics: List[Tuple[TextBox, Dict[str, float]]] = []
         for b in body_boxes[:120]:
             x0, y0, x1, y1 = b.bbox
-            if x1 <= x0 + 2 or y1 <= y0 + 2:
+            bw, bh = x1 - x0, y1 - y0
+            if bw < 10 or bh < 14:
+                continue
+            aspect_box = bw / max(1.0, float(bh))
+            if aspect_box > 10.0 or aspect_box < 0.12 or bw > page_w * 0.28:
+                continue
+            if b.text_raw and not any(ch.isalnum() for ch in b.text_raw):
                 continue
             gc = gray[y0:y1, x0:x1]
             mc = tmask[y0:y1, x0:x1]
@@ -268,7 +277,7 @@ class TypographyGeometryPlugin(BasePlugin):
                     max_shape_box = b.bbox
 
             fnt04_obs = abs(max_stroke_z) > 4.2
-            fnt14_obs = abs(max_shape_z) > 4.5
+            fnt14_obs = abs(max_shape_z) > 6.5
             if fnt04_obs or fnt14_obs:
                 ctx.triggers.add("typography_outlier")
 

@@ -16,6 +16,13 @@ from ..core.enums import DocumentLabel, PageType, RuleStatus
 from ..core.schemas import PluginSpec
 from ..pipeline.context import JobContext, PageContext
 from .base import BasePlugin
+from .l2_preprocess_v5 import (
+    analyze_stamps_and_seals,
+    compute_page_assessability,
+    detect_occlusion_and_edge_clipping,
+    detect_printer_banding,
+    read_barcodes_and_qr,
+)
 from .l2_preprocess_v4 import (
     detect_handwriting_and_pen_ink,
     detect_orientation_degrees,
@@ -322,6 +329,17 @@ class RasterBasePlugin(BasePlugin):
         pctx.features["blue_ink_ratio"] = ink_info["blue_ink_ratio"]
         pctx.features["has_pen_or_stamp_ink"] = ink_info["has_pen_or_stamp_ink"]
 
+        # v5: Mechanical printer/photocopy banding, occlusion/clipping, wet-stamp analysis, QR/barcodes & Assessability
+        band_info = detect_printer_banding(pctx.gray)
+        occ_info = detect_occlusion_and_edge_clipping(pctx.gray, seg["paper_mask"], seg["sub_docs"])
+        stamp_info = analyze_stamps_and_seals(pctx.native_rgb, seg["paper_mask"])
+        barcodes = read_barcodes_and_qr(pctx.gray)
+        pctx.features.update(band_info)
+        pctx.features.update(occ_info)
+        pctx.features["stamp_analysis"] = stamp_info
+        pctx.features["barcodes"] = barcodes
+        pctx.features["assessability"] = compute_page_assessability(w, h, pctx.quality_score or 1.0, pctx.features)
+
         labels = self._classify_modality(ctx, pctx, noise_sigma, same_h, sat_ratio, aspect)
         if seg["has_table_background"] and DocumentLabel.CAMERA not in labels:
             labels.append(DocumentLabel.CAMERA)
@@ -351,8 +369,8 @@ class RasterBasePlugin(BasePlugin):
         labels: List[DocumentLabel] = []
         if pctx.page_type == PageType.VECTOR:
             labels.append(DocumentLabel.DIGITAL)
-        elif not pctx.is_color and aspect < 0.65:
-            # Narrow monochrome slip -> thermal receipt candidate (T04)
+        elif (not pctx.is_color and aspect < 0.65) or aspect < 0.45:
+            # Narrow slip (even with a blue pharmacy wet stamp on top!) -> thermal receipt (T04 + real-world POS)
             labels.append(DocumentLabel.THERMAL)
             labels.append(DocumentLabel.PRINTED)
             ctx.triggers.add("thermal_receipt")

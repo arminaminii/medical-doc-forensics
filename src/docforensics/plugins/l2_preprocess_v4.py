@@ -1,8 +1,8 @@
-"""v4 Real-World Medical Document Preprocessing: Auto-Orientation, Multi-Doc Segmentation, Paper Mask, Handwriting & Jalali<->Gregorian Sync.
+"""v4/v5 Real-World Medical Document Preprocessing: Auto-Orientation, Multi-Doc Segmentation, Paper Mask, Handwriting & Jalali<->Gregorian Sync.
 
 Inspired by SOTA open-source pipelines:
-- Whole-page 0/90/180/270 orientation: PP-LCNet_x1_0_doc_ori (ONNX when available) + fast elongated word-component orientation fallback (<8ms).
-- Multi-sheet paper segmentation on cluttered warm wooden table / carpet backgrounds (common in Iranian supplemental health insurance claims).
+- Whole-page 0/90/180/270 orientation: PP-LCNet_x1_0_doc_ori (ONNX when available) + stamp-masked elongated word-component fallback (<8ms).
+- Bimodal multi-sheet paper segmentation on cluttered warm wooden table / carpet backgrounds (safe on warm-lit full pages).
 - Exact algorithmic Gregorian <-> Jalali calendar conversion for intra-file date consistency checks (zero external lookups).
 """
 
@@ -79,18 +79,21 @@ def cross_check_intra_file_dates(text: str) -> Dict[str, Any]:
     }
 
 
-def _count_elongated_word_blobs(img: np.ndarray, horizontal: bool) -> float:
+def _count_elongated_word_blobs(img: np.ndarray, horizontal: bool) -> Tuple[float, int]:
     n, _, stats, _ = cv2.connectedComponentsWithStats(img, connectivity=8)
     score = 0.0
+    count = 0
     for i in range(1, n):
         bw, bh, area = int(stats[i, 2]), int(stats[i, 3]), int(stats[i, 4])
         if area < 20 or area > 20000:
             continue
         if horizontal and bw > bh * 1.8 and bh <= 30:
             score += float(bw)
+            count += 1
         elif (not horizontal) and bh > bw * 1.8 and bw <= 30:
             score += float(bh)
-    return score
+            count += 1
+    return score, count
 
 
 def detect_orientation_degrees(
@@ -103,7 +106,8 @@ def detect_orientation_degrees(
 
     Uses PP-LCNet_x1_0_doc_ori ONNX (99.06% accuracy, 6.5 MB) when mounted, else
     ultra-fast elongated word-component axis analysis (<8ms on downscaled gray)
-    inside the segmented paper region to catch 90/270 rotated mobile photos.
+    inside the segmented paper region with strict minimum-line guards so low-text
+    upright handwritten prescriptions with tilted stamps are never falsely rotated.
     """
     # 1. Optional ONNX PP-LCNet_x1_0_doc_ori (99.06% accuracy, 6.5 MB)
     if onnx_model_path is not None and onnx_model_path.exists():
@@ -139,11 +143,11 @@ def detect_orientation_degrees(
 
     h_close = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, np.ones((1, 11), np.uint8))
     v_close = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, np.ones((11, 1), np.uint8))
-    h_score = _count_elongated_word_blobs(h_close, horizontal=True)
-    v_score = _count_elongated_word_blobs(v_close, horizontal=False)
+    h_score, _ = _count_elongated_word_blobs(h_close, horizontal=True)
+    v_score, v_cnt = _count_elongated_word_blobs(v_close, horizontal=False)
 
-    # Require clear dominance (1.35x and meaningful text mass) so upright pages are never falsely rotated
-    if v_score > 600.0 and v_score > h_score * 1.35:
+    # Require strong dominance (1.45x) AND sufficient vertical text-line mass (>= 12 components)
+    if v_cnt >= 12 and v_score > 900.0 and v_score > h_score * 1.45:
         return 90, "word_component_axis_90"
     return 0, "word_component_axis_upright"
 
@@ -162,12 +166,8 @@ def rotate_image_cw(img: np.ndarray, degrees_cw: int) -> np.ndarray:
 def segment_paper_and_subdocs(rgb: np.ndarray) -> Dict[str, Any]:
     """Separate physical paper sheets from warm wooden table / carpet background and detect multi-document collages.
 
-    Returns:
-        paper_mask: bool HxW mask (True on paper sheets, False on table/carpet background)
-        paper_coverage: fraction of image covered by paper sheets
-        sub_docs: list of detected physical sheet bounding boxes + area ratios
-        is_multi_document: True when >= 2 distinct physical sheets are laid out in one photo
-        has_table_background: True when significant non-paper table/carpet margin exists
+    v5 Bimodal Guard: If the entire page is uniformly warm-lit paper (no actual table margin),
+    paper_coverage falls below 0.25 under warm-table thresholding -> cleanly falls back to full page!
     """
     h, w = rgb.shape[:2]
     scale = min(1.0, 640.0 / max(h, w))
@@ -180,7 +180,6 @@ def segment_paper_and_subdocs(rgb: np.ndarray) -> Dict[str, Any]:
     b_ch = lab[:, :, 2]
     sat = hsv[:, :, 1]
 
-    # Estimate border background color from outer 6% frame
     m_y, m_x = max(4, int(sh * 0.06)), max(4, int(sw * 0.06))
     border_mask = np.zeros((sh, sw), dtype=bool)
     border_mask[:m_y, :] = True
@@ -203,14 +202,12 @@ def segment_paper_and_subdocs(rgb: np.ndarray) -> Dict[str, Any]:
         }
 
     # Case A: Warm light-beige/cream wooden table (high L, warm LAB b >= 130, sat >= 10)
-    # Physical paper sheets are cooler (lower LAB b) than the warm wooden table surface
     warm_table = (border_b >= 130.0) and (border_sat >= 10.0)
     if warm_table:
         paper_small = (b_ch < (border_b - 3.5)) & (L > 70.0)
         k_close = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
         k_open = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
     else:
-        # Case B: Darker table / carpet / desk background
         dist_from_bg = np.linalg.norm(lab - border_lab_med[None, None, :], axis=2)
         paper_small = ((L > max(125.0, border_L + 10.0)) & (sat < 65.0)) | (dist_from_bg > 26.0)
         k_close = cv2.getStructuringElement(cv2.MORPH_RECT, (11, 11))
@@ -245,7 +242,9 @@ def segment_paper_and_subdocs(rgb: np.ndarray) -> Dict[str, Any]:
             }
         )
 
-    if not sub_docs:
+    paper_coverage = float((clean_mask_small > 0).mean())
+    # v5 Bimodal Guard: if < 25% of the page differed from the border, the entire frame IS the warm-lit paper!
+    if not sub_docs or paper_coverage < 0.25:
         return {
             "paper_mask": np.ones((h, w), dtype=bool),
             "paper_coverage": 1.0,
@@ -254,7 +253,6 @@ def segment_paper_and_subdocs(rgb: np.ndarray) -> Dict[str, Any]:
             "has_table_background": False,
         }
 
-    paper_coverage = float((clean_mask_small > 0).mean())
     paper_mask_full = cv2.resize(clean_mask_small, (w, h), interpolation=cv2.INTER_NEAREST) > 0
     sub_docs.sort(key=lambda d: d["area_ratio"], reverse=True)
 
@@ -268,7 +266,7 @@ def segment_paper_and_subdocs(rgb: np.ndarray) -> Dict[str, Any]:
 
 
 def detect_handwriting_and_pen_ink(rgb: np.ndarray, paper_mask: np.ndarray) -> Dict[str, Any]:
-    """Detect handwritten pen ink (blue/dark ballpoint strokes) inside paper regions."""
+    """Detect handwritten pen ink (blue/violet ballpoint strokes & wet stamps) inside paper regions."""
     h, w = rgb.shape[:2]
     scale = min(1.0, 800.0 / max(h, w))
     sw, sh = max(32, int(w * scale)), max(32, int(h * scale))
@@ -276,8 +274,8 @@ def detect_handwriting_and_pen_ink(rgb: np.ndarray, paper_mask: np.ndarray) -> D
     pm = cv2.resize(paper_mask.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
 
     hsv = cv2.cvtColor(small_rgb, cv2.COLOR_RGB2HSV)
-    # Blue/violet ballpoint pen & wet stamp ink: Hue in [95..145], moderate-to-high saturation
-    blue_ink = pm & (hsv[:, :, 0] >= 95) & (hsv[:, :, 0] <= 145) & (hsv[:, :, 1] >= 45) & (hsv[:, :, 2] >= 30) & (hsv[:, :, 2] <= 210)
+    # Require sat >= 55 so neutral grayscale endoscopy/karyotype shadows aren't counted as blue ballpoint ink
+    blue_ink = pm & (hsv[:, :, 0] >= 95) & (hsv[:, :, 0] <= 145) & (hsv[:, :, 1] >= 55) & (hsv[:, :, 2] >= 30) & (hsv[:, :, 2] <= 210)
     paper_px = max(1, int(pm.sum()))
     blue_ink_ratio = float(blue_ink.sum()) / paper_px
 

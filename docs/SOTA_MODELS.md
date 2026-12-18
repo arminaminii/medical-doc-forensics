@@ -34,3 +34,29 @@
 - **DiffNet** (۲۰۲۶ — ترکیب RGB + کوانتیزاسیون DCT + فیلترهای اختلاف صفر-مجموع، سرعت حدود `40.1 it/s`، تا ۷ برابر سریع‌تر از ADCD-Net):
   - Paper: `https://arxiv.org/html/2606.22285v1`
 - **نحوه فعال‌سازی در L5**: فایل ONNX مدل (مانند `trufor.onnx` یا `doctamper.onnx`) را در پوشه `DOCFORENSICS_AI_WEIGHTS_DIR` قرار داده و متغیر `DOCFORENSICS_ENABLE_L5_AI=true` را تنظیم کنید.
+
+## ۵. تحلیل لایه‌بندی صفحه و جداسازی جدول، عکس پزشکی و مهر (v5 — Layout Segmentation)
+- **مدل پیشنهادی**: `PP-DocLayoutV4-ONNX` (لایسنس Apache-2.0، حجم `136 MB` در FP32، تشخیص ۲۵ کلاس از جمله `image`، `table`، `seal`، `text` به همراه زاویه چرخش و پرسپکتیو صفحه) یا `DocLayout-YOLO` (مبتنی بر YOLOv10).
+- **منابع**:
+  - Hugging Face (`PP-DocLayoutV4-ONNX`): `https://huggingface.co/stefanj0/PP-DocLayoutV4-ONNX`
+  - GitHub (`DocLayout-YOLO`): `https://github.com/opendatalab/DocLayout-YOLO`
+- **نحوه فعال‌سازی**: فایل ONNX را در مسیر زیر قرار دهید تا قلاب `detect_layout_pp_doclayout_v4` در `l2_preprocess_v5.py` به‌صورت خودکار فعال شود و نواحی تصاویر پزشکی جاسازی‌شده (مانند عکس‌های اندوسکوپی/کاریوتایپ) و خطوط جداول را از ناحیه متن تفکیک کند:
+  ```text
+  $DOCFORENSICS_AI_WEIGHTS_DIR/PP-DocLayoutV4.onnx
+  ```
+
+## ۶. تشخیص مستقل مهر، امضا و چک‌باکس (v5 — Stamp / Seal / Signature / Checkbox)
+- **مدل پیشنهادی**: `RF-DETR Stamp/Signature/Checkbox Detector` (لایسنس Apache-2.0، حجم `55 MB` در FP16 ONNX، آموزش‌دیده روی ۹٬۴۰۰ تصویر واقعی).
+- **منابع**:
+  - Hugging Face (مدل اصلی): `https://huggingface.co/bluecopa/rf-detr-stamp-signature-detector`
+  - Hugging Face (نسخه ONNX): `https://huggingface.co/Nurtugang/rf-detr-stamp-signature-detector-onnx`
+- **نحوه فعال‌سازی**: فایل ONNX را در مسیر زیر قرار دهید تا قلاب `detect_stamps_rf_detr` در `l2_preprocess_v5.py` در کنار تحلیلگر کروماتیک داخلی مهر خیس (`analyze_stamps_and_seals`) فعال شود:
+  ```text
+  $DOCFORENSICS_AI_WEIGHTS_DIR/rf_detr_stamp_signature.onnx
+  ```
+
+## ۷. خواندن فوق‌سریع بارکد ۱بعدی و QR کد (v5 — Barcode & QR Verification)
+- **موتور پیشنهادی**: `ZXing-C++` (`zxing-cpp`، پیاده‌سازی C++20 با میانگین زمان اجرا حدود `8.6 ms` برای هر تصویر، پشتیبانی از Code128، EAN، QR، DataMatrix).
+- **منبع**:
+  - GitHub: `https://github.com/zxing-cpp/zxing-cpp` (`pip install zxing-cpp`)
+- **نحوه فعال‌سازی**: به محض نصب `zxing-cpp`، تابع `read_barcodes_and_qr` در `l2_preprocess_v5.py` به‌صورت خودکار از آن استفاده می‌کند و در صورت عدم نصب، از `cv2.QRCodeDetector` داخلی OpenCV بهره می‌برد.

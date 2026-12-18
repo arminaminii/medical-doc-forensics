@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel, Field
 
 from .enums import (
+    AssessabilityVerdict,
     CapturePath,
     ContentVerdict,
     DocumentLabel,
@@ -125,6 +126,8 @@ class PageSummary(BaseModel):
     failed: bool = False
     error: Optional[str] = None
     artifacts: Dict[str, str] = Field(default_factory=dict)
+    assessability_verdict: str = "sufficient"
+    assessability_reasons: List[str] = Field(default_factory=list)
 
 
 class VersionsInfo(BaseModel):
@@ -146,6 +149,15 @@ class OriginDetails(BaseModel):
     history: List[HistoryEvent] = Field(default_factory=list)
 
 
+class AssessabilityReport(BaseModel):
+    """Independent 3rd axis (v5): Is the uploaded file visually sufficient for full forensic review?"""
+
+    verdict: AssessabilityVerdict = AssessabilityVerdict.SUFFICIENT
+    score: float = 1.0
+    reasons: List[str] = Field(default_factory=list)
+    recommended_action: str = "accept_for_review"
+
+
 class ForensicReport(BaseModel):
     """Final forensic report matching Section 8 JSON contract."""
 
@@ -154,6 +166,8 @@ class ForensicReport(BaseModel):
     origin: OriginVerdict
     capture_path: CapturePath
     content: ContentVerdict
+    assessability: AssessabilityReport = Field(default_factory=AssessabilityReport)
+    shadow_results: List[Dict[str, Any]] = Field(default_factory=list)
     probability: Optional[float] = None  # Must remain null unless calibrated
     sha256: str = ""
     mime_type: str = ""

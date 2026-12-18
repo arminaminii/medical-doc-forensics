@@ -27,6 +27,14 @@ class OriginVerdict(str, Enum):
     UNKNOWN = "unknown"
 
 
+class AssessabilityVerdict(str, Enum):
+    """Axis 3 (v5): Independent document visual assessability / sufficiency."""
+
+    SUFFICIENT = "sufficient"
+    PARTIAL = "partial"
+    INSUFFICIENT = "insufficient"
+
+
 class ContentVerdict(str, Enum):
     """Axis 2: Content tampering / localized modification (Section 1)."""
 

@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 from ..config import Settings
 from ..core.dag import PluginDAG
 from ..core.enums import (
+    AssessabilityVerdict,
     CapturePath,
     ContentVerdict,
     JobStatus,
@@ -18,7 +19,7 @@ from ..core.enums import (
 )
 from ..core.metrics import record_job_metric, record_page_metric, record_stage_duration
 from ..core.registry import RuleRegistry
-from ..core.schemas import CoverageReport, ForensicReport, PageSummary, VersionsInfo
+from ..core.schemas import AssessabilityReport, CoverageReport, ForensicReport, PageSummary, VersionsInfo
 from ..plugins.base import BasePlugin
 from ..plugins.l0_ingestion import IngestionGatePlugin
 from ..plugins.l1_metadata import MetadataPlugin
@@ -197,6 +198,8 @@ class ForensicOrchestrator:
                     failed=p.failed,
                     error=p.error,
                     artifacts=dict(p.artifacts),
+                    assessability_verdict=str(p.features.get("assessability", {}).get("verdict", "sufficient")),
+                    assessability_reasons=list(p.features.get("assessability", {}).get("reasons", [])),
                 )
             )
             p.release_heavy_buffers()
@@ -204,12 +207,31 @@ class ForensicOrchestrator:
         coverage = self._build_coverage(ctx)
         record_job_metric(ctx.status.value, ctx.mime_type)
 
+        # v5: Synthesize independent 3rd Axis (Assessability) across all pages
+        p_scores = [float(p.features.get("assessability", {}).get("score", 1.0)) for p in ctx.pages if not p.failed]
+        p_reasons = sorted({r for p in ctx.pages for r in p.features.get("assessability", {}).get("reasons", [])})
+        min_score = round(min(p_scores), 3) if p_scores else 0.0
+        if min_score >= 0.72:
+            ass_v, rec_act = AssessabilityVerdict.SUFFICIENT, "accept_for_review"
+        elif min_score >= 0.42:
+            ass_v, rec_act = AssessabilityVerdict.PARTIAL, "manual_review_or_clearer_copy_if_needed"
+        else:
+            ass_v, rec_act = AssessabilityVerdict.INSUFFICIENT, "request_separate_high_res_photos"
+        assessability = AssessabilityReport(
+            verdict=ass_v,
+            score=min_score,
+            reasons=p_reasons,
+            recommended_action=rec_act,
+        )
+
         return ForensicReport(
             job_id=ctx.job_id,
             status=ctx.status,
             origin=origin_details.verdict,
             capture_path=origin_details.capture_path,
             content=final_content,
+            assessability=assessability,
+            shadow_results=list(ctx.shared_features.get("shadow_results", [])),
             probability=self.calibration.predict_probability(final_findings),  # Strictly null unless calibrated
             sha256=ctx.sha256,
             mime_type=ctx.mime_type,
