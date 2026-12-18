@@ -17,6 +17,7 @@ from ..core.schemas import PluginSpec
 from ..core.security import run_sandboxed_command
 from ..pipeline.context import JobContext, PageContext, TextBox
 from .base import BasePlugin
+from .l2_preprocess_v4 import cross_check_intra_file_dates, rotate_image_cw
 
 
 # Reversible Persian/Arabic normalization map (OCR-05)
@@ -114,9 +115,36 @@ class OCRPlugin(BasePlugin):
         # OCR-01: Line & text region detection via morphological connected components
         boxes: List[TextBox] = []
         engine_used = "connected_components"
-        if self._tesseract_bin:
-            boxes = self._run_tesseract_tsv(gray, h, ctx.settings.subprocess_timeout_sec)
+        work_gray = gray
+        rot_deg = int(pctx.features.get("rotation_deg", 0))
+        if rot_deg:
+            work_gray = rotate_image_cw(work_gray, rot_deg)
+        wh, ww = work_gray.shape[:2]
+        ocr_scale = min(1.0, 1280.0 / max(wh, ww))
+        if ocr_scale < 1.0:
+            work_gray = cv2.resize(work_gray, (int(ww * ocr_scale), int(wh * ocr_scale)), interpolation=cv2.INTER_AREA)
+
+        # Prefer RapidOCR ONNX when installed (fast CPU/ONNX PaddleOCR backend)
+        rapid_boxes = self._run_rapidocr(work_gray)
+        if rapid_boxes:
+            boxes = rapid_boxes
+            engine_used = "rapidocr_onnx"
+        elif self._tesseract_bin:
+            boxes = self._run_tesseract_tsv(
+                work_gray,
+                work_gray.shape[0],
+                ctx.settings.subprocess_timeout_sec,
+                sparse_fallback=bool(pctx.features.get("is_multi_document") or pctx.features.get("has_table_background") or rot_deg),
+            )
             engine_used = "tesseract"
+
+        if boxes and ocr_scale < 1.0:
+            inv = 1.0 / ocr_scale
+            for b in boxes:
+                x0, y0, x1, y1 = b.bbox
+                b.bbox = (int(x0 * inv), int(y0 * inv), int(x1 * inv), int(y1 * inv))
+        if boxes:
+            pctx.features["intra_file_dates"] = cross_check_intra_file_dates(" ".join(b.text_raw for b in boxes))
 
         # Fallback / supplement with OpenCV text-line detector if OCR returned empty
         if not boxes and pctx.text_mask is not None:
@@ -189,44 +217,109 @@ class OCRPlugin(BasePlugin):
         )
         self.emit(ctx, "OCR-09", RuleStatus.CLEAR if boxes else RuleStatus.INSUFFICIENT, page=pnum, reason="character_coords_mapped_to_original_px")
 
-    def _run_tesseract_tsv(self, gray: np.ndarray, page_h: int, timeout: float) -> List[TextBox]:
+    @staticmethod
+    def _run_rapidocr(gray: np.ndarray) -> List[TextBox]:
+        """Optional SOTA RapidOCR (ONNXRuntime PaddleOCR) hook when rapidocr is installed."""
+        try:
+            try:
+                from rapidocr import RapidOCR  # type: ignore
+            except ImportError:
+                from rapidocr_onnxruntime import RapidOCR  # type: ignore
+            engine = RapidOCR()
+            res = engine(gray)
+            out_boxes: List[TextBox] = []
+            items = res.txts if hasattr(res, "txts") else None
+            if items is not None and hasattr(res, "boxes") and res.boxes is not None:
+                scores = getattr(res, "scores", [0.9] * len(items))
+                for poly, txt, sc in zip(res.boxes, items, scores):
+                    if not txt or not str(txt).strip():
+                        continue
+                    xs = [int(p[0]) for p in poly]
+                    ys = [int(p[1]) for p in poly]
+                    out_boxes.append(
+                        TextBox(
+                            text_raw=str(txt).strip(),
+                            text_norm=str(txt).strip(),
+                            bbox=(min(xs), min(ys), max(xs), max(ys)),
+                            confidence=float(sc),
+                            role="body",
+                            source="rapidocr_onnx",
+                        )
+                    )
+            elif isinstance(res, tuple) and res[0]:
+                for poly, txt, sc in res[0]:
+                    if not txt or not str(txt).strip():
+                        continue
+                    xs = [int(p[0]) for p in poly]
+                    ys = [int(p[1]) for p in poly]
+                    out_boxes.append(
+                        TextBox(
+                            text_raw=str(txt).strip(),
+                            text_norm=str(txt).strip(),
+                            bbox=(min(xs), min(ys), max(xs), max(ys)),
+                            confidence=float(sc),
+                            role="body",
+                            source="rapidocr_onnx",
+                        )
+                    )
+            return out_boxes
+        except Exception:
+            return []
+
+    @staticmethod
+    def _parse_tesseract_tsv(raw_out: bytes) -> List[TextBox]:
+        boxes: List[TextBox] = []
+        lines = raw_out.decode("utf-8", errors="ignore").splitlines()
+        for line in lines[1:]:
+            cols = line.split("\t")
+            if len(cols) < 12:
+                continue
+            txt = cols[11].strip()
+            if not txt:
+                continue
+            try:
+                x, y, bw, bh = int(cols[6]), int(cols[7]), int(cols[8]), int(cols[9])
+                conf = max(0.0, min(1.0, float(cols[10]) / 100.0))
+            except ValueError:
+                continue
+            if bw <= 0 or bh <= 0:
+                continue
+            boxes.append(
+                TextBox(
+                    text_raw=txt,
+                    text_norm=txt,
+                    bbox=(x, y, x + bw, y + bh),
+                    confidence=conf,
+                    role="body",
+                    source="tesseract",
+                )
+            )
+        return boxes
+
+    def _run_tesseract_tsv(
+        self, gray: np.ndarray, page_h: int, timeout: float, *, sparse_fallback: bool = False
+    ) -> List[TextBox]:
         boxes: List[TextBox] = []
         with tempfile.TemporaryDirectory(prefix="docf_ocr_") as td:
             img_path = Path(td) / "page.png"
             cv2.imwrite(str(img_path), gray)
-            # Check available languages (prefer fas+eng, fall back to eng)
             rc, out, _ = run_sandboxed_command([self._tesseract_bin, "--list-langs"], timeout=5.0)
             langs_txt = out.decode("utf-8", errors="ignore")
             lang_arg = "fas+eng" if ("fas" in langs_txt and "eng" in langs_txt) else "eng"
+            psm = "11" if sparse_fallback else "6"
             rc, out, _ = run_sandboxed_command(
-                [self._tesseract_bin, str(img_path), "stdout", "-l", lang_arg, "--psm", "6", "tsv"],
+                [self._tesseract_bin, str(img_path), "stdout", "-l", lang_arg, "--psm", psm, "tsv"],
                 timeout=timeout,
             )
-            if rc != 0:
-                return boxes
-            lines = out.decode("utf-8", errors="ignore").splitlines()
-            for line in lines[1:]:
-                cols = line.split("\t")
-                if len(cols) < 12:
-                    continue
-                txt = cols[11].strip()
-                if not txt:
-                    continue
-                try:
-                    x, y, bw, bh = int(cols[6]), int(cols[7]), int(cols[8]), int(cols[9])
-                    conf = max(0.0, min(1.0, float(cols[10]) / 100.0))
-                except ValueError:
-                    continue
-                if bw <= 0 or bh <= 0:
-                    continue
-                boxes.append(
-                    TextBox(
-                        text_raw=txt,
-                        text_norm=txt,
-                        bbox=(x, y, x + bw, y + bh),
-                        confidence=conf,
-                        role="body",
-                        source="tesseract",
-                    )
+            if rc == 0:
+                boxes = self._parse_tesseract_tsv(out)
+            if len(boxes) < 3 and psm != "11":
+                rc2, out2, _ = run_sandboxed_command(
+                    [self._tesseract_bin, str(img_path), "stdout", "-l", lang_arg, "--psm", "11", "tsv"],
+                    timeout=timeout,
                 )
+                if rc2 == 0:
+                    alt = self._parse_tesseract_tsv(out2)
+                    if len(alt) > len(boxes):
+                        boxes = alt
         return boxes

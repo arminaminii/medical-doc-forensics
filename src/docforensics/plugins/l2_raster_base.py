@@ -16,6 +16,11 @@ from ..core.enums import DocumentLabel, PageType, RuleStatus
 from ..core.schemas import PluginSpec
 from ..pipeline.context import JobContext, PageContext
 from .base import BasePlugin
+from .l2_preprocess_v4 import (
+    detect_handwriting_and_pen_ink,
+    detect_orientation_degrees,
+    segment_paper_and_subdocs,
+)
 
 
 def _robust_mad(arr: np.ndarray) -> float:
@@ -301,7 +306,27 @@ class RasterBasePlugin(BasePlugin):
                     ctx.triggers.add("noise_inconsistency")
 
         # --- Multi-label document modality classification (Section 3) ---
+        # v4 Real-World Preprocessing: orientation, paper/sub-doc segmentation, pen/stamp ink
+        seg = segment_paper_and_subdocs(pctx.native_rgb)
+        ori_model = ctx.settings.ai_weights_dir / "PP-LCNet_x1_0_doc_ori.onnx"
+        rot_deg, rot_method = detect_orientation_degrees(
+            pctx.gray, onnx_model_path=ori_model, paper_mask=seg["paper_mask"]
+        )
+        ink_info = detect_handwriting_and_pen_ink(pctx.native_rgb, seg["paper_mask"])
+        pctx.features["rotation_deg"] = rot_deg
+        pctx.features["rotation_method"] = rot_method
+        pctx.features["paper_coverage"] = seg["paper_coverage"]
+        pctx.features["sub_docs"] = seg["sub_docs"]
+        pctx.features["is_multi_document"] = seg["is_multi_document"]
+        pctx.features["has_table_background"] = seg["has_table_background"]
+        pctx.features["blue_ink_ratio"] = ink_info["blue_ink_ratio"]
+        pctx.features["has_pen_or_stamp_ink"] = ink_info["has_pen_or_stamp_ink"]
+
         labels = self._classify_modality(ctx, pctx, noise_sigma, same_h, sat_ratio, aspect)
+        if seg["has_table_background"] and DocumentLabel.CAMERA not in labels:
+            labels.append(DocumentLabel.CAMERA)
+        if seg["has_table_background"] and ink_info["has_pen_or_stamp_ink"] and DocumentLabel.HANDWRITTEN not in labels:
+            labels.append(DocumentLabel.HANDWRITTEN)
         pctx.labels = labels
         pctx.features["noise_sigma"] = noise_sigma
         pctx.features["lap_var"] = lap_var

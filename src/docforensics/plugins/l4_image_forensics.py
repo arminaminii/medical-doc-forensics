@@ -108,12 +108,14 @@ class ImageForensicsDeepPlugin(BasePlugin):
         else:
             block_ratio = 1.0
 
-        # JPG-08: ELA (Error Level Analysis) at Q=90 with robust tile outlier check
-        pil_im = Image.fromarray(rgb)
+        # JPG-08: ELA (Error Level Analysis) at Q=90 (capped at 1280px long side for high-throughput speed)
+        ela_scale = min(1.0, 1280.0 / max(h, w))
+        ela_rgb = cv2.resize(rgb, (int(w * ela_scale), int(h * ela_scale)), interpolation=cv2.INTER_AREA) if ela_scale < 1.0 else rgb
+        pil_im = Image.fromarray(ela_rgb)
         buf = io.BytesIO()
         pil_im.save(buf, format="JPEG", quality=90)
         recomp = np.array(Image.open(io.BytesIO(buf.getvalue())).convert("RGB"), dtype=np.float32)
-        ela = np.abs(rgb.astype(np.float32) - recomp).mean(axis=2)
+        ela = np.abs(ela_rgb.astype(np.float32) - recomp).mean(axis=2)
         ela_mean = float(ela.mean())
 
         # Save ELA heatmap derivative
@@ -131,7 +133,7 @@ class ImageForensicsDeepPlugin(BasePlugin):
             b2 = io.BytesIO()
             pil_im.save(b2, format="JPEG", quality=q)
             r2 = np.array(Image.open(io.BytesIO(b2.getvalue())).convert("RGB"), dtype=np.float32)
-            ghost_means.append(round(float(np.abs(rgb.astype(np.float32) - r2).mean()), 3))
+            ghost_means.append(round(float(np.abs(ela_rgb.astype(np.float32) - r2).mean()), 3))
 
         # JPG-03: Double compression heuristic (strong block boundary + non-monotonic ghost)
         double_comp = block_ratio > 1.45

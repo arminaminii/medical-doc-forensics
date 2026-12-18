@@ -188,7 +188,10 @@ class TypographyGeometryPlugin(BasePlugin):
         assert gray is not None and tmask is not None
 
         # Section 6: Never apply printed font metrics to handwritten documents
-        if DocumentLabel.HANDWRITTEN in pctx.labels and DocumentLabel.PRINTED not in pctx.labels:
+        # QLT-04: Do not run printed-font stroke-width outlier checks across heterogeneous multi-document collages or handwritten sheets
+        if (DocumentLabel.HANDWRITTEN in pctx.labels and DocumentLabel.PRINTED not in pctx.labels) or (
+            (pctx.features.get("is_multi_document") or pctx.features.get("has_table_background")) and DocumentLabel.HANDWRITTEN in pctx.labels
+        ):
             self.emit_many_status(
                 ctx,
                 [f"FNT-{i:02d}" for i in range(1, 21)],

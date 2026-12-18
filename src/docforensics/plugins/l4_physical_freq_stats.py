@@ -150,7 +150,9 @@ class PhysicalFreqStatsPlugin(BasePlugin):
         r_mask[:, max(0, c1 - 10) : c1 + 10] = False
         hf_vals = lin_mag[r_mask]
         moire_peak_ratio = float(hf_vals.max() / max(1e-6, float(np.median(hf_vals)))) if hf_vals.size else 1.0
+        moire_peak_p99 = float(hf_vals.max() / max(1e-6, float(np.percentile(hf_vals, 99)))) if hf_vals.size else 1.0
         pctx.features["moire_peak_ratio"] = round(moire_peak_ratio, 3)
+        pctx.features["moire_peak_p99"] = round(moire_peak_p99, 3)
 
         for i in range(1, 16):
             rid = f"FRQ-{i:02d}"
@@ -197,6 +199,7 @@ class PhysicalFreqStatsPlugin(BasePlugin):
         pnum = pctx.page_number
         noise_sigma = float(pctx.features.get("noise_sigma", 0.0))
         moire_peak = float(pctx.features.get("moire_peak_ratio", 1.0))
+        moire_peak_p99 = float(pctx.features.get("moire_peak_p99", 1.0))
         h, w = pctx.gray.shape
 
         # Common screenshot dimensions or ultra-low noise sharp raster with zero EXIF
@@ -208,7 +211,10 @@ class PhysicalFreqStatsPlugin(BasePlugin):
             and "camera_claim" not in ctx.triggers
         )
         # Screen recapture: strong off-axis periodic moiré/display-grid peak in 2D FFT
-        is_screen_recapture = moire_peak > 180.0
+        # Exclude physical paper sheets photographed on a table/carpet (has_table_background=True)
+        has_table_bg = bool(pctx.features.get("has_table_background", False))
+        # Require narrowband display-grid harmonic spike (peak/p99 > 18) to avoid broadband document false positives
+        is_screen_recapture = moire_peak > 180.0 and moire_peak_p99 > 18.0 and not has_table_bg
 
         if is_screen_recapture:
             cap = CapturePath.SCREEN_RECAPTURE
