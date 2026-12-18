@@ -103,6 +103,48 @@ def _glyph_features(gray_crop: np.ndarray, mask_crop: np.ndarray) -> Dict[str, f
     }
 
 
+
+import re as _re
+
+_PERSIAN_DIGITS = set("۰۱۲۳۴۵۶۷۸۹")
+_ARABIC_DIGITS = set("٠١٢٣٤٥٦٧٨٩")
+_LATIN_DIGITS = set("0123456789")
+_TRANS_TO_ASCII = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def _detect_intra_token_mixed_digits(tokens: List[str]) -> List[str]:
+    """FAR-03: Detect mixing Persian/Arabic-Indic/Latin digits inside the SAME numeric token."""
+    flagged: List[str] = []
+    for tok in tokens:
+        scripts = 0
+        if any(c in _PERSIAN_DIGITS for c in tok):
+            scripts += 1
+        if any(c in _ARABIC_DIGITS for c in tok):
+            scripts += 1
+        if any(c in _LATIN_DIGITS for c in tok):
+            scripts += 1
+        if scripts >= 2:
+            flagged.append(tok)
+    return flagged
+
+
+def _check_jalali_dates(text: str) -> List[str]:
+    """FAR-11: Check Jalali (Shamsi) calendar dates (YYYY/MM/DD) for impossible months/days."""
+    ascii_txt = text.translate(_TRANS_TO_ASCII)
+    invalid: List[str] = []
+    for m in _re.finditer(r"\b(1[34]\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})\b", ascii_txt):
+        yr, mo, dy = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if mo < 1 or mo > 12 or dy < 1:
+            invalid.append(m.group(0))
+        elif mo <= 6 and dy > 31:
+            invalid.append(m.group(0))
+        elif 7 <= mo <= 11 and dy > 30:
+            invalid.append(m.group(0))
+        elif mo == 12 and dy > 30:
+            invalid.append(m.group(0))
+    return invalid
+
+
 class TypographyGeometryPlugin(BasePlugin):
     """Implements FNT-01..20, GLY-01..14, FAR-01..15, GEO-01..08."""
 
@@ -316,9 +358,20 @@ class TypographyGeometryPlugin(BasePlugin):
             has_fa_digits = any("\u06f0" <= ch <= "\u06f9" for ch in all_raw)
             has_en_digits = any("0" <= ch <= "9" for ch in all_raw)
             mixed_digits = has_fa_digits and has_en_digits
+            intra_mixed = _detect_intra_token_mixed_digits([b.text_raw for b in boxes])
+            bad_jalali = _check_jalali_dates(all_raw)
             for i in range(1, 16):
                 rid = f"FAR-{i:02d}"
-                if rid == "FAR-07":
+                if rid == "FAR-03":
+                    self.emit(
+                        ctx,
+                        rid,
+                        RuleStatus.OBSERVED if intra_mixed else RuleStatus.CLEAR,
+                        page=pnum,
+                        raw_value={"intra_token_mixed_digits": intra_mixed[:5]},
+                        alternative="copy_paste_or_ocr_script_artifact" if intra_mixed else None,
+                    )
+                elif rid == "FAR-07":
                     self.emit(
                         ctx,
                         rid,
@@ -335,6 +388,15 @@ class TypographyGeometryPlugin(BasePlugin):
                         page=pnum,
                         raw_value={"mixed_digit_styles": mixed_digits},
                         alternative="bilingual_template_numerals" if mixed_digits else None,
+                    )
+                elif rid == "FAR-11":
+                    self.emit(
+                        ctx,
+                        rid,
+                        RuleStatus.OBSERVED if bad_jalali else RuleStatus.CLEAR,
+                        page=pnum,
+                        raw_value={"invalid_jalali_dates": bad_jalali[:5]},
+                        alternative="ocr_digit_misread_or_typo" if bad_jalali else None,
                     )
                 else:
                     self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="persian_script_checked")

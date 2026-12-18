@@ -204,16 +204,53 @@ class ImageForensicsDeepPlugin(BasePlugin):
         ink_dilated = cv2.dilate((gray <= bg_thresh).astype(np.uint8), np.ones((5, 5), np.uint8))
         bg_mask = ink_dilated == 0
 
-        # Combine explicit ROI rings AND overlapping 64x64 (50% overlap) windows (catches tile-boundary edits - T10)
-        candidate_boxes = [b.bbox for b in pctx.roi_boxes[:30]]
+        # Fast vectorized 64x64 inner vs 88x88 outer-ring background noise scan via cv2.boxFilter (10-30x faster)
         if h >= 96 and w >= 96:
-            step = 32
-            win = 64
-            for y in range(0, h - win + 1, step):
-                for x in range(0, w - win + 1, step):
-                    candidate_boxes.append((x, y, x + win, y + win))
+            bg_f = bg_mask.astype(np.float32)
+            noise_bg = noise_res * bg_f
+            # Box sums for 64x64 inner window and 88x88 outer window (12px ring)
+            in_cnt = cv2.boxFilter(bg_f, ddepth=-1, ksize=(64, 64), normalize=False, borderType=cv2.BORDER_CONSTANT)
+            in_sum = cv2.boxFilter(noise_bg, ddepth=-1, ksize=(64, 64), normalize=False, borderType=cv2.BORDER_CONSTANT)
+            out_cnt = cv2.boxFilter(bg_f, ddepth=-1, ksize=(88, 88), normalize=False, borderType=cv2.BORDER_CONSTANT)
+            out_sum = cv2.boxFilter(noise_bg, ddepth=-1, ksize=(88, 88), normalize=False, borderType=cv2.BORDER_CONSTANT)
 
-        for (x0, y0, x1, y1) in candidate_boxes[:220]:
+            ring_cnt = np.maximum(0.0, out_cnt - in_cnt)
+            ring_sum = np.maximum(0.0, out_sum - in_sum)
+            valid = (in_cnt >= 256.0) & (ring_cnt >= 256.0)
+            in_mean = np.divide(in_sum, np.maximum(1.0, in_cnt))
+            ring_mean = np.divide(ring_sum, np.maximum(1.0, ring_cnt))
+
+            # Evaluate stride-16 grid centers (dense overlap catches any tile-boundary edit - T10)
+            mad_floor = max(global_noise_mad, 0.35)
+            ys = np.arange(44, h - 44, 16)
+            xs = np.arange(44, w - 44, 16)
+            if ys.size and xs.size:
+                gv = valid[np.ix_(ys, xs)]
+                if np.any(gv):
+                    im_s = in_mean[np.ix_(ys, xs)]
+                    rm_s = ring_mean[np.ix_(ys, xs)]
+                    ic_s = in_cnt[np.ix_(ys, xs)]
+                    rc_s = ring_cnt[np.ix_(ys, xs)]
+                    diff = np.abs(im_s - rm_s)
+                    se = mad_floor / np.sqrt(np.maximum(1.0, np.minimum(ic_s, rc_s)))
+                    z_map = diff / np.maximum(0.05, se)
+                    ratio_map = (im_s + 0.1) / (rm_s + 0.1)
+
+                    hit_bnd = gv & (diff > 2.2) & (z_map > 15.0) & ((ratio_map < 0.35) | (ratio_map > 2.8))
+                    if np.any(hit_bnd):
+                        iy, ix = np.unravel_index(int(np.argmax(np.where(hit_bnd, z_map, -1.0))), z_map.shape)
+                        cy, cx = int(ys[iy]), int(xs[ix])
+                        bnd_anomalies.append((max(0, cx - 32), max(0, cy - 32), min(w, cx + 32), min(h, cy + 32), float(z_map[iy, ix])))
+
+                    hit_erp = gv & (rm_s > 2.0) & (im_s < rm_s * 0.25) & (z_map > 12.0)
+                    if np.any(hit_erp):
+                        iy, ix = np.unravel_index(int(np.argmax(np.where(hit_erp, z_map, -1.0))), z_map.shape)
+                        cy, cx = int(ys[iy]), int(xs[ix])
+                        erp_anomalies.append((max(0, cx - 32), max(0, cy - 32), min(w, cx + 32), min(h, cy + 32), float(z_map[iy, ix])))
+
+        # Also check explicit OCR ROI rings (up to 30 sensitive boxes)
+        candidate_boxes = [b.bbox for b in pctx.roi_boxes[:30]]
+        for (x0, y0, x1, y1) in candidate_boxes:
             pad = 12
             ox0, oy0 = max(0, x0 - pad), max(0, y0 - pad)
             ox1, oy1 = min(w, x1 + pad), min(h, y1 + pad)

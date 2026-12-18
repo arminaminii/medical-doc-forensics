@@ -117,6 +117,14 @@ CREATE TABLE IF NOT EXISTS versions (
     tools_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS expert_feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id TEXT NOT NULL,
+    verdict TEXT NOT NULL,
+    reviewer_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -388,4 +396,73 @@ class ForensicDatabase:
             rows = conn.execute(
                 "SELECT * FROM jobs ORDER BY received_at DESC LIMIT ?", (limit,)
             ).fetchall()
+            return [dict(r) for r in rows]
+
+    def enqueue_outbox_event(self, job_id: str, event_type: str, payload: Dict[str, Any]) -> None:
+        now = _utcnow_iso()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "INSERT INTO outbox (job_id, event_type, payload_json, dispatched, created_at) VALUES (?, ?, ?, 0, ?)",
+                (job_id, event_type, json.dumps(payload), now),
+            )
+            conn.commit()
+
+    def list_pending_outbox(self, limit: int = 50) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM outbox WHERE dispatched = 0 ORDER BY id ASC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def mark_outbox_dispatched(self, event_id: int) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute("UPDATE outbox SET dispatched = 1 WHERE id = ?", (event_id,))
+            conn.commit()
+
+    def list_expired_job_ids(self, cutoff_iso: str) -> List[str]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT job_id FROM jobs WHERE received_at < ?",
+                (cutoff_iso,),
+            ).fetchall()
+            return [str(r["job_id"]) for r in rows]
+
+    def delete_job_cascade(self, job_id: str) -> None:
+        with self._lock, self._connect() as conn:
+            for tbl in (
+                "expert_feedback", "versions", "reports", "findings",
+                "rule_runs", "features", "pages", "artifacts", "outbox", "jobs",
+            ):
+                conn.execute(f"DELETE FROM {tbl} WHERE job_id = ?", (job_id,))
+            conn.commit()
+
+    def save_feedback(self, job_id: str, verdict: str, reviewer_note: str = "") -> Dict[str, Any]:
+        now = _utcnow_iso()
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "INSERT INTO expert_feedback (job_id, verdict, reviewer_note, created_at) VALUES (?, ?, ?, ?)",
+                (job_id, verdict, reviewer_note, now),
+            )
+            conn.commit()
+            return {
+                "id": cur.lastrowid,
+                "job_id": job_id,
+                "verdict": verdict,
+                "reviewer_note": reviewer_note,
+                "created_at": now,
+            }
+
+    def list_feedback(self, job_id: Optional[str] = None, limit: int = 100) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            if job_id:
+                rows = conn.execute(
+                    "SELECT * FROM expert_feedback WHERE job_id = ? ORDER BY id DESC LIMIT ?",
+                    (job_id, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM expert_feedback ORDER BY id DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
             return [dict(r) for r in rows]

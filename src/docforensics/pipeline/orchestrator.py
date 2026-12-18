@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from ..config import Settings
@@ -33,6 +34,7 @@ from ..plugins.l4_image_forensics import ImageForensicsDeepPlugin
 from ..plugins.l4_physical_freq_stats import PhysicalFreqStatsPlugin
 from ..plugins.l5_specialized import SpecializedL5Plugin
 from .aggregator import fuse_evidence
+from .calibration import CalibrationModel
 from .context import JobContext
 from .policy_l7 import enforce_l7_policy
 
@@ -46,6 +48,8 @@ class ForensicOrchestrator:
         self.plugins: Dict[str, BasePlugin] = {}
         self._register_default_plugins()
         self.dag = PluginDAG([p.spec for p in self.plugins.values()])
+        cal_path = Path(settings.calibration_model_path) if settings.calibration_model_path else None
+        self.calibration = CalibrationModel.load(cal_path)
 
     def _register_default_plugins(self) -> None:
         plugin_instances: List[BasePlugin] = [
@@ -119,7 +123,43 @@ class ForensicOrchestrator:
         for pid in plan:
             by_stage.setdefault(self.plugins[pid].spec.stage, []).append(pid)
 
+        early_exit_triggered = False
         for stage_num in sorted(by_stage.keys()):
+            # Fast-Path Early-Exit (Section 3): skip heavy L4/L5 when L0-L2 are completely clean and not audit-sampled
+            if (
+                stage_num >= 4
+                and self.settings.enable_early_exit
+                and not ctx.is_audit_sample
+                and not early_exit_triggered
+            ):
+                l1_l2_observed = any(
+                    r.stage in (1, 2) and r.status == RuleStatus.OBSERVED for r in ctx.rule_results
+                )
+                heavy_triggers = ctx.triggers & {
+                    "incremental_pdf", "hidden_text", "post_signature_incremental_update",
+                    "noise_inconsistency", "resolution_mismatch", "typography_outlier",
+                }
+                if not l1_l2_observed and not heavy_triggers:
+                    early_exit_triggered = True
+
+            if early_exit_triggered and stage_num >= 4:
+                skipped_here = list(by_stage[stage_num])
+                for pid in skipped_here:
+                    self.plugins[pid].emit_many_status(
+                        ctx,
+                        self.plugins[pid].spec.rules_covered,
+                        RuleStatus.SKIPPED,
+                        "fast_path_early_exit",
+                    )
+                ctx.add_gate_decision(
+                    stage_num,
+                    "skipped_fast_path",
+                    executed=[],
+                    skipped=skipped_here,
+                    reason="fast_path_early_exit_clean_l0_l2",
+                )
+                continue
+
             st_start = time.perf_counter()
             executed_here: List[str] = []
             for pid in by_stage[stage_num]:
@@ -170,7 +210,7 @@ class ForensicOrchestrator:
             origin=origin_details.verdict,
             capture_path=origin_details.capture_path,
             content=final_content,
-            probability=None,  # Strictly null until calibrated on local labeled dataset (Section 8)
+            probability=self.calibration.predict_probability(final_findings),  # Strictly null unless calibrated
             sha256=ctx.sha256,
             mime_type=ctx.mime_type,
             byte_length=ctx.byte_length,

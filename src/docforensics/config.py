@@ -138,6 +138,21 @@ class Settings:
     allow_gps_extraction: bool = field(
         default_factory=lambda: _env_bool("DOCFORENSICS_ALLOW_GPS", False)
     )
+    webhook_secret: str = field(
+        default_factory=lambda: os.getenv("DOCFORENSICS_WEBHOOK_SECRET", "")
+    )
+    calibration_model_path: str = field(
+        default_factory=lambda: os.getenv("DOCFORENSICS_CALIBRATION_MODEL", "")
+    )
+    enable_sha256_cache: bool = field(
+        default_factory=lambda: _env_bool("DOCFORENSICS_ENABLE_SHA256_CACHE", True)
+    )
+    onnx_batch_size: int = field(
+        default_factory=lambda: _env_int("DOCFORENSICS_ONNX_BATCH_SIZE", 8)
+    )
+    page_parallel_workers: int = field(
+        default_factory=lambda: _env_int("DOCFORENSICS_PAGE_WORKERS", 4)
+    )
 
     @property
     def supported_mimes(self) -> FrozenSet[str]:

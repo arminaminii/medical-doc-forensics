@@ -38,3 +38,15 @@ try:
     )
 except ImportError:  # pragma: no cover
     celery_app = None
+
+if celery_app is not None:
+    celery_app.conf.beat_schedule = {
+        "outbox-relay-every-10s": {
+            "task": "docforensics.outbox_relay",
+            "schedule": 10.0,
+        },
+        "retention-cleanup-daily": {
+            "task": "docforensics.retention_cleanup",
+            "schedule": 86400.0,
+        },
+    }

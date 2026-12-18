@@ -1,46 +1,57 @@
-"""FastAPI Service implementing the exact Section 2 HTTP & Trust Boundary Contract."""
+"""FastAPI Service implementing Section 2 HTTP/Trust Contract + SHA-256 Cache, Webhooks & Expert Feedback."""
 
 from __future__ import annotations
 
 import hashlib
+import io
 import uuid
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-from fastapi import FastAPI, File, Header, HTTPException, Response, UploadFile, status
+from fastapi import FastAPI, File, Form, Header, HTTPException, Response, UploadFile, status
 from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, Field
 
 from ..config import Settings, get_settings
 from ..core.enums import JobStatus
-from ..core.metrics import CONTENT_TYPE_LATEST, QUEUE_DEPTH, PROMETHEUS_AVAILABLE, generate_latest
+from ..core.metrics import CONTENT_TYPE_LATEST, PROMETHEUS_AVAILABLE, QUEUE_DEPTH, generate_latest
 from ..core.registry import RuleRegistry
 from ..core.schemas import ForensicReport, JobCreateResponse, JobStatusResponse
 from ..core.security import extract_safe_extension
 from ..pipeline.orchestrator import ForensicOrchestrator
 from ..plugins.l0_ingestion import detect_magic_signature
-from ..storage.database import ForensicDatabase
+from ..storage.cache import ForensicCache
 from ..storage.postgres import build_database
-from ..storage.local import LocalObjectStore
 from ..storage.s3 import build_object_store
 from ..worker.tasks import execute_forensic_job
 from .ui import DASHBOARD_HTML
 
 
+class FeedbackRequest(BaseModel):
+    verdict: str = Field(..., pattern="^(confirmed_tampering|false_positive|needs_review)$")
+    reviewer_note: str = Field(default="", max_length=1000)
+
+
 def create_app(settings: Optional[Settings] = None) -> FastAPI:
     cfg = settings or get_settings()
-    db = ForensicDatabase(cfg.db_path)
-    store = LocalObjectStore(cfg.storage_dir)
+    db = build_database(cfg)
+    store = build_object_store(cfg)
+    cache = ForensicCache(
+        redis_url=cfg.redis_url if cfg.enable_sha256_cache else "",
+        enable_redis=cfg.enable_sha256_cache,
+    )
     registry = RuleRegistry(cfg.rules_catalog_path)
     orchestrator = ForensicOrchestrator(cfg, registry=registry)
 
     app = FastAPI(
         title="DocForensics — Medical Document Authenticity & Tampering Analysis API",
         version=cfg.pipeline_version,
-        description="Staged L0-L7 forensic pipeline with 397 rules, two independent axes (origin & content), and strict trust boundaries.",
+        description="Staged L0-L7 forensic pipeline with 397 rules, two independent axes (origin & content), SHA-256 cache, and strict trust boundaries.",
     )
     app.state.settings = cfg
     app.state.db = db
     app.state.store = store
+    app.state.cache = cache
     app.state.registry = registry
     app.state.orchestrator = orchestrator
 
@@ -56,11 +67,13 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             "policy_version": cfg.policy_version,
             "rules_loaded": registry.total_count,
             "l6_disabled_rules": len(registry.disabled_l6_rules()),
+            "early_exit_enabled": cfg.enable_early_exit,
+            "cache": cache.stats(),
         }
 
     @app.get("/metrics", include_in_schema=False)
     def metrics() -> Response:
-        if PROMETHEUS_AVAILABLE:
+        if PROMETHEUS_AVAILABLE and QUEUE_DEPTH is not None:
             QUEUE_DEPTH.set(db.count_active_jobs())
         return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
@@ -85,6 +98,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     )
     async def create_job(
         file: UploadFile = File(...),
+        webhook_url: Optional[str] = Form(default=None),
         idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
     ) -> JSONResponse:
         # 1. Queue backpressure BEFORE accepting payload (Section 2 -> 429 + Retry-After)
@@ -132,10 +146,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 idempotency_key=idem_key,
                 replayed=True,
             )
-            return JSONResponse(
-                status_code=status.HTTP_202_ACCEPTED,
-                content=resp.model_dump(),
-            )
+            return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content=resp.model_dump())
 
         # 4. Pre-check unsupported format (Section 2 -> 415)
         sig_mime = detect_magic_signature(data)
@@ -145,7 +156,12 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 detail=f"unsupported_media_type:{sig_mime}",
             )
-        if sig_mime is None and declared_mime and declared_mime not in cfg.supported_mimes and declared_mime != "application/octet-stream":
+        if (
+            sig_mime is None
+            and declared_mime
+            and declared_mime not in cfg.supported_mimes
+            and declared_mime != "application/octet-stream"
+        ):
             raise HTTPException(
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 detail=f"unsupported_media_type:{declared_mime}",
@@ -164,8 +180,25 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             object_key=obj_key,
         )
 
-        # 6. Execute inline (dev/test/single-node) or dispatch job_id to Celery queue
-        if cfg.inline_execution:
+        # 6. Check SHA-256 content cache before running full L0-L7
+        cache_key = cache.make_key(
+            sha256,
+            pipeline_version=cfg.pipeline_version,
+            policy_version=cfg.policy_version,
+            profile_id=cfg.profile_id,
+            early_exit=cfg.enable_early_exit,
+        )
+        cached_report = (
+            cache.get_report(cache_key, target_job_id=job_id)
+            if cfg.enable_sha256_cache
+            else None
+        )
+
+        if cached_report is not None:
+            db.save_report(cached_report, input_hash=sha256)
+            final_status = cached_report.status
+            report_for_webhook = cached_report
+        elif cfg.inline_execution:
             report = execute_forensic_job(
                 job_id,
                 settings=cfg,
@@ -173,12 +206,33 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 store=store,
                 orchestrator=orchestrator,
             )
+            if cfg.enable_sha256_cache and report.status == JobStatus.COMPLETE:
+                cache.set_report(cache_key, report)
             final_status = report.status
+            report_for_webhook = report
         else:  # pragma: no cover
             from ..worker.tasks import run_job_task
 
             run_job_task.delay(job_id)
             final_status = JobStatus(job_row["status"])
+            report_for_webhook = None
+
+        # Enqueue optional HMAC-signed webhook callback via transactional outbox
+        if webhook_url and webhook_url.startswith(("http://", "https://")) and hasattr(db, "enqueue_outbox_event"):
+            db.enqueue_outbox_event(
+                job_id,
+                "job.completed.webhook",
+                {
+                    "webhook_url": webhook_url,
+                    "body": {
+                        "job_id": job_id,
+                        "status": final_status.value,
+                        "origin": report_for_webhook.origin.value if report_for_webhook else None,
+                        "content": report_for_webhook.content.value if report_for_webhook else None,
+                        "sha256": sha256,
+                    },
+                },
+            )
 
         resp = JobCreateResponse(
             job_id=job_id,
@@ -229,6 +283,46 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="artifact_not_found")
         media = "image/png" if artifact_name.endswith(".png") else "application/octet-stream"
         return Response(content=payload, media_type=media)
+
+    @app.get("/v1/jobs/{job_id}/preview")
+    def get_job_preview(job_id: str) -> Response:
+        """Safe PNG preview of page 1 for the interactive expert overlay viewer."""
+        job = db.get_job(job_id)
+        if not job:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="job_not_found")
+        raw = store.read_original(job["object_key"])
+        mime = job.get("mime_type") or detect_magic_signature(raw) or ""
+        try:
+            if mime == "application/pdf":
+                import pypdfium2 as pdfium  # type: ignore
+
+                doc = pdfium.PdfDocument(raw)
+                pil_img = doc[0].render(scale=150 / 72.0).to_pil()
+                doc.close()
+            else:
+                from PIL import Image
+
+                pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
+            buf = io.BytesIO()
+            pil_img.save(buf, format="PNG")
+            return Response(content=buf.getvalue(), media_type="image/png")
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="preview_unavailable")
+
+    @app.post("/v1/jobs/{job_id}/feedback", status_code=status.HTTP_201_CREATED)
+    def submit_expert_feedback(job_id: str, body: FeedbackRequest) -> Dict[str, Any]:
+        """Record human expert review verdict for pilot calibration dataset (QLT-14)."""
+        job = db.get_job(job_id)
+        if not job:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="job_not_found")
+        return db.save_feedback(job_id, body.verdict, body.reviewer_note)
+
+    @app.get("/v1/jobs/{job_id}/feedback")
+    def get_expert_feedback(job_id: str) -> Dict[str, Any]:
+        job = db.get_job(job_id)
+        if not job:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="job_not_found")
+        return {"job_id": job_id, "feedback": db.list_feedback(job_id=job_id)}
 
     return app
 
