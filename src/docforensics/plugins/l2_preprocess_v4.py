@@ -117,8 +117,12 @@ def detect_orientation_degrees(
             inp = ((inp - mean) / std).transpose(2, 0, 1)[None, ...]
             logits = sess.run(None, {sess.get_inputs()[0].name: inp})[0][0]
             cls_idx = int(np.argmax(logits))
-            # Classes: 0->0, 1->90, 2->180, 3->270
-            return (cls_idx * 90) % 360, "pp_lcnet_doc_ori_onnx"
+            # Model class = CLOCKWISE rotation already applied to the content (0/90/180/270).
+            # Contract here = clockwise rotation needed to RESTORE upright (the inverse).
+            # (Fixed in v4.1 / pro v5.1 — previously returned the applied rotation, leaving
+            # 90/270-rotated pages upside down. Weights + pixel-exact regression tests:
+            # medical-doc-forensics-pro repo, tests/test_orientation_model.py)
+            return ((-cls_idx) % 4) * 90, "pp_lcnet_doc_ori_onnx"
         except Exception:
             pass
 
