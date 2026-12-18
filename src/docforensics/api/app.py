@@ -242,6 +242,27 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         )
         return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content=resp.model_dump())
 
+    @app.get("/v1/jobs")
+    def list_jobs(limit: int = 30) -> Dict[str, Any]:
+        """List recent jobs with origin/content verdicts for the Expert Workbench history panel."""
+        rows = db.list_recent_jobs(limit=max(1, min(limit, 200)))
+        out = []
+        for r in rows:
+            rep = db.get_report(r["job_id"])
+            out.append(
+                {
+                    "job_id": r["job_id"],
+                    "status": r["status"],
+                    "pages": int(r["pages_count"]),
+                    "mime_type": r["mime_type"],
+                    "received_at": r["received_at"],
+                    "origin": rep.origin.value if rep else None,
+                    "capture_path": rep.capture_path.value if rep else None,
+                    "content": rep.content.value if rep else None,
+                }
+            )
+        return {"total": len(out), "jobs": out}
+
     @app.get("/v1/jobs/{job_id}", response_model=JobStatusResponse)
     def get_job_status(job_id: str) -> JobStatusResponse:
         job = db.get_job(job_id)
@@ -285,24 +306,30 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         return Response(content=payload, media_type=media)
 
     @app.get("/v1/jobs/{job_id}/preview")
-    def get_job_preview(job_id: str) -> Response:
-        """Safe PNG preview of page 1 for the interactive expert overlay viewer."""
+    def get_job_preview(job_id: str, page: int = 1) -> Response:
+        """Safe PNG preview of any page (PDF/TIFF/image) for the interactive expert overlay viewer."""
         job = db.get_job(job_id)
         if not job:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="job_not_found")
         raw = store.read_original(job["object_key"])
         mime = job.get("mime_type") or detect_magic_signature(raw) or ""
+        page_idx = max(0, int(page) - 1)
         try:
             if mime == "application/pdf":
                 import pypdfium2 as pdfium  # type: ignore
 
                 doc = pdfium.PdfDocument(raw)
-                pil_img = doc[0].render(scale=150 / 72.0).to_pil()
+                idx = min(page_idx, max(0, len(doc) - 1))
+                pil_img = doc[idx].render(scale=150 / 72.0).to_pil()
                 doc.close()
             else:
                 from PIL import Image
 
-                pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
+                im = Image.open(io.BytesIO(raw))
+                n_frames = getattr(im, "n_frames", 1)
+                if n_frames > 1:
+                    im.seek(min(page_idx, n_frames - 1))
+                pil_img = im.convert("RGB")
             buf = io.BytesIO()
             pil_img.save(buf, format="PNG")
             return Response(content=buf.getvalue(), media_type="image/png")
