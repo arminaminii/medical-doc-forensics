@@ -98,7 +98,8 @@ DASHBOARD_HTML = """<!doctype html>
         <div class="kpi"><div class="lbl">محور منشأ (Origin)</div><div class="val" id="kOrigin">—</div></div>
         <div class="kpi"><div class="lbl">مسیر ثبت (Capture Path)</div><div class="val" id="kCapture">—</div></div>
         <div class="kpi"><div class="lbl">محور محتوا (Content)</div><div class="val" id="kContent">—</div></div>
-        <div class="kpi"><div class="lbl">احتمال کالیبره‌شده</div><div class="val" id="kProb">null (پایلوت)</div></div>
+        <div class="kpi"><div class="lbl">درصد احتمال مشکوک بودن</div><div class="val" id="kProb">0.0%</div></div>
+        <div class="kpi"><div class="lbl">کفایت ارزیابی (Assessability)</div><div class="val" id="kAssess">—</div></div>
         <div class="kpi"><div class="lbl">قوانین اجراشده / مشاهده‌شده</div><div class="val" id="kRules">—</div></div>
       </div>
     </div>
@@ -108,7 +109,7 @@ DASHBOARD_HTML = """<!doctype html>
       <div class="controls no-print">
         <label>صفحه: <select id="pageSelect"></select></label>
         <label><input type="checkbox" id="chkBbox" checked /> کادر یافته‌ها (bbox)</label>
-        <label><input type="checkbox" id="chkEla" /> لایه ELA</label>
+        <label><input type="checkbox" id="chkEla" checked /> هیتمپ نواحی مشکوک</label>
         <label><input type="checkbox" id="chkDiff" /> لایه Diff بازنگری PDF</label>
         <label>شفافیت لایه: <input type="range" id="overlayAlpha" min="0" max="100" value="45" /></label>
         <button class="secondary" id="zoomInBtn">بزرگ‌نمایی +</button>
@@ -221,7 +222,13 @@ async function openJob(jobId) {
   document.getElementById('kOrigin').textContent = currentReport.origin;
   document.getElementById('kCapture').textContent = currentReport.capture_path;
   document.getElementById('kContent').textContent = currentReport.content;
-  document.getElementById('kProb').textContent = currentReport.probability === null ? 'null (پایلوت)' : (currentReport.probability * 100).toFixed(1) + '%';
+  const sp = typeof currentReport.suspicion_percent === 'number' ? currentReport.suspicion_percent : (currentReport.probability !== null ? currentReport.probability * 100 : 0);
+  const basisLbl = currentReport.probability !== null ? 'کالیبره‌شده' : 'تخمینی شواهد';
+  const kProbEl = document.getElementById('kProb');
+  kProbEl.textContent = sp.toFixed(1) + '% (' + basisLbl + ')';
+  kProbEl.style.color = sp >= 65 ? 'var(--danger)' : (sp >= 25 ? 'var(--warn)' : 'var(--ok)');
+  const kAssEl = document.getElementById('kAssess');
+  if (kAssEl && currentReport.assessability) { kAssEl.textContent = currentReport.assessability.verdict; }
   document.getElementById('kRules').textContent = currentReport.coverage.executed_rules + ' / ' + currentReport.coverage.observed_rules;
 
   // Populate page selector
@@ -304,9 +311,11 @@ function loadPageVisuals() {
   elaImg = null; diffImg = null;
   const pInfo = (currentReport.pages || []).find(p => p.page === currentPage);
   if (pInfo && pInfo.artifacts) {
-    if (pInfo.artifacts.ela_map) {
+    const hmArtifact = pInfo.artifacts.suspicious_heatmap || pInfo.artifacts.ela_map;
+    if (hmArtifact) {
       elaImg = new Image(); elaImg.onload = drawCanvas;
-      elaImg.src = `/v1/jobs/${currentJobId}/artifacts/${pInfo.artifacts.ela_map}`;
+      elaImg.src = `/v1/jobs/${currentJobId}/artifacts/${hmArtifact}`;
+      elaImg._isSuspiciousOnly = Boolean(pInfo.artifacts.suspicious_heatmap);
     }
     const diffKey = Object.keys(pInfo.artifacts).find(k => k.includes('diff'));
     if (diffKey) {
@@ -326,8 +335,22 @@ function drawCanvas() {
   ctx.drawImage(baseImg, 0, 0, c.width, c.height);
   const alpha = Number(document.getElementById('overlayAlpha').value) / 100.0;
 
-  if (document.getElementById('chkEla').checked && elaImg) {
-    ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(elaImg, 0, 0, c.width, c.height); ctx.restore();
+  const pageFindings = (currentReport && currentReport.findings || []).filter(
+    f => f.page === currentPage && f.bbox && f.bbox.length === 4
+  );
+  if (document.getElementById('chkEla').checked && elaImg && pageFindings.length > 0) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (!elaImg._isSuspiciousOnly) {
+      ctx.beginPath();
+      for (const f of pageFindings) {
+        const [x0, y0, x1, y1] = f.bbox;
+        ctx.rect(x0 * zoom, y0 * zoom, (x1 - x0) * zoom, (y1 - y0) * zoom);
+      }
+      ctx.clip();
+    }
+    ctx.drawImage(elaImg, 0, 0, c.width, c.height);
+    ctx.restore();
   }
   if (document.getElementById('chkDiff').checked && diffImg) {
     ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(diffImg, 0, 0, c.width, c.height); ctx.restore();

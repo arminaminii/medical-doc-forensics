@@ -33,6 +33,7 @@ from docforensics.plugins.l2_preprocess_v5 import (
     detect_printer_banding,
     extract_native_pdf_xobject_image,
     read_barcodes_and_qr,
+    render_suspicious_only_heatmap,
 )
 
 
@@ -186,6 +187,54 @@ class TestV5Production(unittest.TestCase):
         self.assertEqual(rep.pages[0].width, 305)
         self.assertEqual(rep.pages[0].height, 620)
         self.assertTrue(ctx.pages[0].features.get("native_pdf_image_extracted"))
+
+
+    def test_suspicious_only_heatmap_and_suspicion_percent(self) -> None:
+        from types import SimpleNamespace
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import fixtures
+
+        # 1. Empty findings -> None (no heatmap on clean pages)
+        self.assertIsNone(render_suspicious_only_heatmap(400, 400, []))
+
+        # 2. One suspicious bbox -> transparent (alpha=0) outside, non-zero alpha inside
+        finding = SimpleNamespace(bbox=[100, 100, 200, 200], severity="high")
+        png_bytes = render_suspicious_only_heatmap(400, 400, [finding])
+        self.assertIsNotNone(png_bytes)
+        im = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+        arr = np.array(im)
+        self.assertEqual(int(arr[10, 10, 3]), 0)
+        self.assertEqual(int(arr[350, 350, 3]), 0)
+        self.assertGreater(int(arr[150, 150, 3]), 100)
+
+        # 3. End-to-end: clean vs tampered suspicion_percent & suspicious_heatmap
+        settings = Settings()
+        orch = ForensicOrchestrator(settings)
+        clean_ctx = JobContext(
+            job_id="v5-hm-clean",
+            raw_bytes=fixtures.make_clean_jpeg_no_exif(),
+            original_path=Path("clean.jpg"),
+            safe_ext=".jpg",
+            settings=settings,
+        )
+        clean_rep = orch.run_job(clean_ctx)
+        self.assertEqual(clean_rep.suspicion_percent, 0.0)
+        self.assertIsNone(clean_rep.probability)
+        self.assertNotIn("suspicious_heatmap", clean_rep.pages[0].artifacts)
+        self.assertNotIn("ela_map", clean_rep.pages[0].artifacts)
+
+        tamp_ctx = JobContext(
+            job_id="v5-hm-tamp",
+            raw_bytes=fixtures.make_tile_boundary_tampered_png(),
+            original_path=Path("tamp.png"),
+            safe_ext=".png",
+            settings=settings,
+        )
+        tamp_rep = orch.run_job(tamp_ctx)
+        self.assertGreaterEqual(tamp_rep.suspicion_percent, 50.0)
+        self.assertIsNone(tamp_rep.probability)
+        self.assertIn("suspicious_heatmap", tamp_rep.pages[0].artifacts)
 
 
 if __name__ == "__main__":

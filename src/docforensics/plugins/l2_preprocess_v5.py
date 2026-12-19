@@ -418,3 +418,63 @@ def compute_page_assessability(
         "effective_px_per_doc": int(eff_px_per_doc),
         "reasons": reasons,
     }
+
+
+def render_suspicious_only_heatmap(
+    width: int,
+    height: int,
+    findings: List[Any],
+    ela_vis: Optional[np.ndarray] = None,
+) -> Optional[bytes]:
+    """Render a transparent RGBA PNG heatmap strictly inside suspicious finding bboxes.
+
+    Pixels outside suspicious regions have alpha = 0 (100% transparent), so healthy parts
+    of the document are never obscured by full-page colormaps.
+    """
+    valid = [f for f in findings if getattr(f, "bbox", None) and len(f.bbox) == 4]
+    if not valid or width <= 0 or height <= 0:
+        return None
+
+    scale = min(1.0, 800.0 / max(width, height))
+    out_w = max(32, int(round(width * scale)))
+    out_h = max(32, int(round(height * scale)))
+
+    heat = np.zeros((out_h, out_w), dtype=np.float32)
+    ela_norm: Optional[np.ndarray] = None
+    if ela_vis is not None and ela_vis.size > 0:
+        ela_res = cv2.resize(ela_vis, (out_w, out_h), interpolation=cv2.INTER_AREA).astype(np.float32)
+        ela_max = float(np.percentile(ela_res, 99)) if ela_res.size else 1.0
+        ela_norm = np.clip(ela_res / max(10.0, ela_max), 0.0, 1.0)
+
+    for f in valid:
+        x0, y0, x1, y1 = f.bbox
+        sx0 = max(0, min(out_w - 1, int(round(x0 * scale))))
+        sy0 = max(0, min(out_h - 1, int(round(y0 * scale))))
+        sx1 = max(sx0 + 1, min(out_w, int(round(x1 * scale))))
+        sy1 = max(sy0 + 1, min(out_h, int(round(y1 * scale))))
+
+        sev = getattr(f, "severity", "moderate")
+        sev_str = sev.value if hasattr(sev, "value") else str(sev)
+        weight = 1.0 if sev_str == "high" else (0.82 if sev_str == "moderate" else 0.60)
+
+        # Smooth elliptical/feathered heat profile strictly inside the suspicious bbox
+        bw, bh = sx1 - sx0, sy1 - sy0
+        yy, xx = np.ogrid[:bh, :bw]
+        cy, cx = (bh - 1) / 2.0, (bw - 1) / 2.0
+        ry, rx = max(1.0, bh / 2.0), max(1.0, bw / 2.0)
+        dist2 = ((yy - cy) / ry) ** 2 + ((xx - cx) / rx) ** 2
+        patch = np.clip(np.exp(-1.2 * dist2), 0.25, 1.0).astype(np.float32) * weight
+
+        if ela_norm is not None:
+            local_ela = ela_norm[sy0:sy1, sx0:sx1]
+            patch = np.clip(patch * (0.65 + 0.35 * local_ela), 0.0, 1.0)
+
+        heat[sy0:sy1, sx0:sx1] = np.maximum(heat[sy0:sy1, sx0:sx1], patch)
+
+    heat_u8 = np.clip(heat * 255.0, 0, 255).astype(np.uint8)
+    cmap_bgr = cv2.applyColorMap(heat_u8, cv2.COLORMAP_JET)
+    # Alpha = 0 strictly where heat == 0 (outside suspicious bboxes)
+    alpha = np.where(heat > 0.01, np.clip(heat * 230.0, 50.0, 230.0), 0.0).astype(np.uint8)
+    bgra = np.dstack([cmap_bgr, alpha])
+    ok, png_bytes = cv2.imencode(".png", bgra)
+    return png_bytes.tobytes() if ok else None

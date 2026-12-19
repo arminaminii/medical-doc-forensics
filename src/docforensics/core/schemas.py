@@ -169,6 +169,8 @@ class ForensicReport(BaseModel):
     assessability: AssessabilityReport = Field(default_factory=AssessabilityReport)
     shadow_results: List[Dict[str, Any]] = Field(default_factory=list)
     probability: Optional[float] = None  # Must remain null unless calibrated
+    suspicion_percent: float = 0.0  # 0..100 display percentage (calibrated when available, else evidence index)
+    suspicion_basis: str = "evidence_index_uncalibrated"
     sha256: str = ""
     mime_type: str = ""
     byte_length: int = 0

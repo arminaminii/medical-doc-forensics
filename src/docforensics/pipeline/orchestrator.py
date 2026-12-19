@@ -26,6 +26,7 @@ from ..plugins.l1_metadata import MetadataPlugin
 from ..plugins.l1_pdf_structure import PDFStructurePlugin
 from ..plugins.l1_provenance import ProvenancePlugin
 from ..plugins.l2_jpeg_stream import JpegStreamPlugin
+from ..plugins.l2_preprocess_v5 import render_suspicious_only_heatmap
 from ..plugins.l2_raster_base import RasterBasePlugin
 from ..plugins.l3_ocr import OCRPlugin
 from ..plugins.l3_typography import TypographyGeometryPlugin
@@ -187,6 +188,17 @@ class ForensicOrchestrator:
         page_summaries: List[PageSummary] = []
         for p in ctx.pages:
             record_page_metric(p.page_type.value, "failed" if p.failed else "ok")
+            # v5: Render heatmap strictly inside suspicious finding regions (zero heatmap on clean pages!)
+            p_findings = [f for f in final_findings if f.page == p.page_number and f.bbox is not None]
+            ela_vis = p.features.pop("_ela_vis", None)
+            if p_findings and p.coords:
+                hm_bytes = render_suspicious_only_heatmap(p.coords.width, p.coords.height, p_findings, ela_vis=ela_vis)
+                if hm_bytes:
+                    hm_name = f"page_{p.page_number}_suspicious_heatmap.png"
+                    ctx.save_derivative(hm_name, hm_bytes)
+                    p.artifacts["suspicious_heatmap"] = hm_name
+            else:
+                p.artifacts.pop("ela_map", None)
             page_summaries.append(
                 PageSummary(
                     page=p.page_number,
@@ -224,6 +236,27 @@ class ForensicOrchestrator:
             recommended_action=rec_act,
         )
 
+        calibrated_prob = self.calibration.predict_probability(final_findings)
+        if calibrated_prob is not None:
+            suspicion_percent = round(float(calibrated_prob) * 100.0, 1)
+            suspicion_basis = "calibrated_probability"
+        elif final_findings:
+            sev_map = {"high": 78.0, "moderate": 52.0, "low": 28.0}
+            max_sev = max(
+                sev_map.get(str(f.severity.value if hasattr(f.severity, "value") else f.severity), 45.0)
+                for f in final_findings
+            )
+            fams = {fam for f in final_findings for fam in (getattr(f, "families", None) or [])}
+            bonus = min(12.0, (len(final_findings) - 1) * 4.0) + min(10.0, max(0, len(fams) - 1) * 6.0)
+            suspicion_percent = round(min(95.0, max_sev + bonus), 1)
+            suspicion_basis = "evidence_index_uncalibrated"
+        elif final_content == ContentVerdict.INCONCLUSIVE:
+            suspicion_percent = 10.0
+            suspicion_basis = "evidence_index_uncalibrated"
+        else:
+            suspicion_percent = 0.0
+            suspicion_basis = "evidence_index_uncalibrated"
+
         return ForensicReport(
             job_id=ctx.job_id,
             status=ctx.status,
@@ -232,7 +265,9 @@ class ForensicOrchestrator:
             content=final_content,
             assessability=assessability,
             shadow_results=list(ctx.shared_features.get("shadow_results", [])),
-            probability=self.calibration.predict_probability(final_findings),  # Strictly null unless calibrated
+            probability=calibrated_prob,  # Strictly null unless calibrated
+            suspicion_percent=suspicion_percent,
+            suspicion_basis=suspicion_basis,
             sha256=ctx.sha256,
             mime_type=ctx.mime_type,
             byte_length=ctx.byte_length,

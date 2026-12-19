@@ -120,6 +120,7 @@ class ImageForensicsDeepPlugin(BasePlugin):
 
         # Save ELA heatmap derivative
         ela_vis = np.clip(ela * 15.0, 0, 255).astype(np.uint8)
+        pctx.features["_ela_vis"] = ela_vis
         ela_small = cv2.resize(ela_vis, (min(600, w), min(800, h)))
         ok_enc, png_b = cv2.imencode(".png", cv2.applyColorMap(ela_small, cv2.COLORMAP_JET))
         if ok_enc:
