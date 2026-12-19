@@ -183,6 +183,7 @@ class ForensicReport(BaseModel):
     gate_decisions: List[Dict[str, Any]] = Field(default_factory=list)
     versions: VersionsInfo = Field(default_factory=VersionsInfo)
     rule_results: List[RuleResult] = Field(default_factory=list)
+    persian_summary: Optional[Dict[str, Any]] = None
 
 
 class JobCreateResponse(BaseModel):

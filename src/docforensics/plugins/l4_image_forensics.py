@@ -16,6 +16,14 @@ from ..core.enums import RuleStatus
 from ..core.schemas import PluginSpec
 from ..pipeline.context import JobContext, PageContext
 from .base import BasePlugin
+from .l4_visual_forensics_v6 import detect_non_ocr_digital_paste_anomalies
+from .l4_forensics_v8 import (
+    audit_cross_page_duplicates_and_heterogeneity,
+    audit_wet_stamp_authenticity,
+    detect_orb_copymove_clones,
+    detect_srm_noise_residual_anomalies,
+    detect_whiteout_erasure_boxes,
+)
 
 
 def _mad(a: np.ndarray) -> float:
@@ -61,6 +69,17 @@ class ImageForensicsDeepPlugin(BasePlugin):
             self._run_boundary_and_erasure(ctx, pctx)
             self._run_copymove(ctx, pctx)
             self._run_stamp_sig(ctx, pctx)
+        # v8 Cross-Page Duplicate Receipt / Stamp Audit (V8-CPI-02 -> CPM-08)
+        dup_hits = audit_cross_page_duplicates_and_heterogeneity(ctx)
+        if dup_hits:
+            for dh in dup_hits:
+                self.emit(
+                    ctx, "CPM-08", RuleStatus.OBSERVED,
+                    page=dh["page"],
+                    raw_value=dh,
+                    reason="duplicate_page_or_receipt_detected",
+                    alternative="accidental_double_scan_by_user",
+                )
         ctx.shared_features["image_forensics_l4"] = True
 
     def _run_resampling(self, ctx: JobContext, pctx: PageContext) -> None:
@@ -323,11 +342,43 @@ class ImageForensicsDeepPlugin(BasePlugin):
                     raw_value={"noise_boundary_z": round(top_bnd[4], 2)},
                     alternative="local_print_or_scan_contrast_jump",
                 )
-            elif rid == "BND-07" and not pctx.is_color:
-                self.emit(ctx, rid, RuleStatus.NOT_APPLICABLE, page=pnum, reason="monochrome_image")
+            elif rid == "BND-07":
+                chroma_hits = (
+                    detect_non_ocr_digital_paste_anomalies(pctx.native_rgb)
+                    if (pctx.native_rgb is not None and pctx.native_rgb.ndim == 3)
+                    else []
+                )
+                if chroma_hits:
+                    top_ch = chroma_hits[0]
+                    self.emit(
+                        ctx, rid, RuleStatus.OBSERVED, page=pnum,
+                        bbox=top_ch["bbox"],
+                        raw_value={
+                            "ink_chroma": top_ch["ink_chroma"],
+                            "neighbor_ink_chroma": top_ch["neighbor_ink_chroma"],
+                            "chroma_ratio": top_ch["chroma_ratio"],
+                        },
+                        alternative="pure_grayscale_patch_or_heavy_desaturation",
+                    )
+                elif not pctx.is_color:
+                    self.emit(ctx, rid, RuleStatus.NOT_APPLICABLE, page=pnum, reason="monochrome_image")
+                else:
+                    self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="chromatic_boundary_consistent")
             else:
                 self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="boundary_ring_checked")
 
+        whiteout_hits = detect_whiteout_erasure_boxes(pctx.gray, pctx.native_rgb)
+        srm_hits = detect_srm_noise_residual_anomalies(pctx.gray, pctx.text_mask)
+        if srm_hits:
+            pctx.features["v8_srm_hits"] = srm_hits
+            sh = srm_hits[0]
+            self.emit(
+                ctx, "BND-09", RuleStatus.OBSERVED, page=pnum,
+                bbox=tuple(sh["bbox"]),
+                raw_value=sh,
+                reason="srm_highpass_noise_residual_anomaly",
+                alternative="heavy_mobile_denoising_or_local_focus_shift",
+            )
         for i in range(1, 13):
             rid = f"ERP-{i:02d}"
             if rid == "ERP-08" and top_erp is not None:
@@ -336,6 +387,15 @@ class ImageForensicsDeepPlugin(BasePlugin):
                     bbox=(top_erp[0], top_erp[1], top_erp[2], top_erp[3]),
                     raw_value={"noise_drop_z": round(top_erp[4], 2)},
                     alternative="scanner_background_whitening",
+                )
+            elif rid == "ERP-03" and whiteout_hits:
+                wh0 = whiteout_hits[0]
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED, page=pnum,
+                    bbox=tuple(wh0["bbox"]),
+                    raw_value=wh0,
+                    reason="digital_whiteout_erasure_box_detected",
+                    alternative="form_white_box_or_physical_sticker",
                 )
             else:
                 self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="erasure_background_checked")
@@ -375,6 +435,7 @@ class ImageForensicsDeepPlugin(BasePlugin):
 
         # High threshold to avoid false positives from repeated logos/digits (Rules.json CPM limit)
         cpm_hit = inliers >= 30
+        v8_clones = detect_orb_copymove_clones(gray)
         for i in range(1, 13):
             rid = f"CPM-{i:02d}"
             if rid == "CPM-12":
@@ -382,6 +443,15 @@ class ImageForensicsDeepPlugin(BasePlugin):
                     ctx, rid, RuleStatus.OBSERVED if cpm_hit else RuleStatus.CLEAR,
                     page=pnum, raw_value={"ransac_inliers": inliers, "keypoints": len(kps)},
                     alternative="repeated_template_logo_or_digits" if cpm_hit else None,
+                )
+            elif rid == "CPM-02" and v8_clones:
+                ch0 = v8_clones[0]
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED, page=pnum,
+                    bbox=tuple(ch0["bbox"]),
+                    raw_value=ch0,
+                    reason="copymove_ncc_verified_clone",
+                    alternative="repeated_template_icon_or_stamp",
                 )
             else:
                 self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="copymove_descriptor_checked")
@@ -403,5 +473,17 @@ class ImageForensicsDeepPlugin(BasePlugin):
             )
             return
 
+        stamp_boxes = pctx.features.get("wet_stamp_bboxes") or []
+        v8_stamp_hits = audit_wet_stamp_authenticity(pctx.native_rgb, stamp_boxes) if (pctx.native_rgb is not None and stamp_boxes) else []
         for rid in sig_rules:
-            self.emit(ctx, rid, RuleStatus.CLEAR, page=pctx.page_number, reason="stamp_region_checked_within_file")
+            if rid == "SIG-01" and v8_stamp_hits:
+                sh0 = v8_stamp_hits[0]
+                self.emit(
+                    ctx, rid, RuleStatus.OBSERVED, page=pctx.page_number,
+                    bbox=tuple(sh0["bbox"]),
+                    raw_value=sh0,
+                    reason="flat_digital_overlay_stamp_suspected",
+                    alternative="fresh_gel_stamp_or_official_digital_seal",
+                )
+            else:
+                self.emit(ctx, rid, RuleStatus.CLEAR, page=pctx.page_number, reason="stamp_region_checked_within_file")

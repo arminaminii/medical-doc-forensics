@@ -27,7 +27,12 @@ _ORIGIN_ONLY_RULES = {
 # Rules that represent strong localized content evidence
 _LOCALIZED_CONTENT_RULES = {
     "REV-05", "PDF-12", "PDF-13", "CRS-05", "FNT-04", "FNT-14",
-    "BND-10", "ERP-08", "CPM-12", "CRS-09", "RND-03", "BIN-05",
+    "BND-07",
+    "FAR-09",
+    "FAR-11",
+    "CRS-08",
+    "CRS-12",
+    "CRS-11", "CRS-06", "SIG-01", "CPM-08", "CPM-02", "BND-09", "ERP-03", "BND-10", "ERP-08", "CPM-12", "CRS-09", "RND-03", "BIN-05",
 }
 
 

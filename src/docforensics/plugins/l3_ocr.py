@@ -6,6 +6,7 @@ import re
 import shutil
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -94,25 +95,33 @@ class OCRPlugin(BasePlugin):
         t0 = time.perf_counter()
         if self._tesseract_bin:
             ctx.tools_versions["tesseract"] = "installed"
+        valid_pages = [p for p in ctx.pages if not p.failed and p.gray is not None]
+        precomputed: Dict[int, Tuple[List[TextBox], str]] = {}
+        if len(valid_pages) >= 2:
+            workers = min(4, len(valid_pages))
+            with ThreadPoolExecutor(max_workers=workers) as ex:
+                futs = {
+                    p.page_number: ex.submit(self._extract_page_boxes_threadsafe, p, ctx.settings.subprocess_timeout_sec)
+                    for p in valid_pages
+                }
+                for pnum, fut in futs.items():
+                    precomputed[pnum] = fut.result()
+
         for pctx in ctx.pages:
             if pctx.failed or pctx.gray is None:
                 self.emit_many_status(
                     ctx, self.spec.rules_covered, RuleStatus.SKIPPED, "page_failed", page=pctx.page_number
                 )
                 continue
-            self._run_page_ocr(ctx, pctx)
+            self._run_page_ocr(ctx, pctx, precomputed.get(pctx.page_number))
 
         ctx.shared_features["ocr_boxes"] = sum(len(p.ocr_text_boxes) for p in ctx.pages)
         ctx.shared_features["roi_boxes"] = sum(len(p.roi_boxes) for p in ctx.pages)
         ctx.shared_features["l3_ocr_ms"] = (time.perf_counter() - t0) * 1000.0
 
-    def _run_page_ocr(self, ctx: JobContext, pctx: PageContext) -> None:
-        pnum = pctx.page_number
+    def _extract_page_boxes_threadsafe(self, pctx: PageContext, timeout_sec: float) -> Tuple[List[TextBox], str]:
         gray = pctx.gray
         assert gray is not None
-        h, w = gray.shape
-
-        # OCR-01: Line & text region detection via morphological connected components
         boxes: List[TextBox] = []
         engine_used = "connected_components"
         work_gray = gray
@@ -120,11 +129,15 @@ class OCRPlugin(BasePlugin):
         if rot_deg:
             work_gray = rotate_image_cw(work_gray, rot_deg)
         wh, ww = work_gray.shape[:2]
-        ocr_scale = min(1.0, 1280.0 / max(wh, ww))
-        if ocr_scale < 1.0:
-            work_gray = cv2.resize(work_gray, (int(ww * ocr_scale), int(wh * ocr_scale)), interpolation=cv2.INTER_AREA)
+        if ww < 750 and wh < 1200:
+            ocr_scale = 1.8
+            work_gray = cv2.resize(work_gray, (int(ww * ocr_scale), int(wh * ocr_scale)), interpolation=cv2.INTER_CUBIC)
+            work_gray = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(work_gray)
+        else:
+            ocr_scale = min(1.0, 1280.0 / max(wh, ww))
+            if ocr_scale < 1.0:
+                work_gray = cv2.resize(work_gray, (int(ww * ocr_scale), int(wh * ocr_scale)), interpolation=cv2.INTER_AREA)
 
-        # Prefer RapidOCR ONNX when installed (fast CPU/ONNX PaddleOCR backend)
         rapid_boxes = self._run_rapidocr(work_gray)
         if rapid_boxes:
             boxes = rapid_boxes
@@ -133,16 +146,33 @@ class OCRPlugin(BasePlugin):
             boxes = self._run_tesseract_tsv(
                 work_gray,
                 work_gray.shape[0],
-                ctx.settings.subprocess_timeout_sec,
+                timeout_sec,
                 sparse_fallback=bool(pctx.features.get("is_multi_document") or pctx.features.get("has_table_background") or rot_deg),
             )
             engine_used = "tesseract"
 
-        if boxes and ocr_scale < 1.0:
+        if boxes and abs(ocr_scale - 1.0) > 1e-3:
             inv = 1.0 / ocr_scale
             for b in boxes:
                 x0, y0, x1, y1 = b.bbox
                 b.bbox = (int(x0 * inv), int(y0 * inv), int(x1 * inv), int(y1 * inv))
+        return boxes, engine_used
+
+    def _run_page_ocr(
+        self,
+        ctx: JobContext,
+        pctx: PageContext,
+        precomputed: Tuple[List[TextBox], str] | None = None,
+    ) -> None:
+        pnum = pctx.page_number
+        gray = pctx.gray
+        assert gray is not None
+        h, w = gray.shape
+
+        if precomputed is not None:
+            boxes, engine_used = precomputed
+        else:
+            boxes, engine_used = self._extract_page_boxes_threadsafe(pctx, ctx.settings.subprocess_timeout_sec)
         if boxes:
             pctx.features["intra_file_dates"] = cross_check_intra_file_dates(" ".join(b.text_raw for b in boxes))
 

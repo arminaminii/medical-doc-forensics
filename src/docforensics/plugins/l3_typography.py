@@ -16,6 +16,8 @@ from ..core.enums import DocumentLabel, RuleStatus
 from ..core.schemas import PluginSpec
 from ..pipeline.context import JobContext, PageContext, TextBox
 from .base import BasePlugin
+from .l4_forensics_v8 import detect_same_line_typography_splice
+from .l3_consistency_v7 import audit_date_chronology, audit_national_ids
 
 
 def _robust_mad_z(val: float, peers: List[float]) -> Tuple[float | None, str]:
@@ -276,7 +278,10 @@ class TypographyGeometryPlugin(BasePlugin):
                     max_shape_z = z_h
                     max_shape_box = b.bbox
 
-            fnt04_obs = abs(max_stroke_z) > 4.2
+            same_line_hits = detect_same_line_typography_splice(gray)
+            fnt04_obs = abs(max_stroke_z) > 4.2 or bool(same_line_hits)
+            if same_line_hits and abs(max_stroke_z) <= 4.2:
+                max_stroke_box = tuple(same_line_hits[0]["bbox"])
             fnt14_obs = abs(max_shape_z) > 6.5
             if fnt04_obs or fnt14_obs:
                 ctx.triggers.add("typography_outlier")
@@ -401,14 +406,31 @@ class TypographyGeometryPlugin(BasePlugin):
                         raw_value={"mixed_digit_styles": mixed_digits},
                         alternative="bilingual_template_numerals" if mixed_digits else None,
                     )
-                elif rid == "FAR-11":
+                elif rid == "FAR-09":
+                    nid_issues = audit_national_ids(boxes)
                     self.emit(
                         ctx,
                         rid,
-                        RuleStatus.OBSERVED if bad_jalali else RuleStatus.CLEAR,
+                        RuleStatus.OBSERVED if nid_issues else RuleStatus.CLEAR,
                         page=pnum,
-                        raw_value={"invalid_jalali_dates": bad_jalali[:5]},
-                        alternative="ocr_digit_misread_or_typo" if bad_jalali else None,
+                        bbox=tuple(nid_issues[0]["bbox"]) if nid_issues else None,
+                        raw_value=nid_issues[0] if nid_issues else {"invalid_national_ids": 0},
+                        alternative="ocr_digit_misread_or_foreign_id" if nid_issues else None,
+                    )
+                elif rid == "FAR-11":
+                    chrono_issues = audit_date_chronology(boxes)
+                    has_date_issue = bool(bad_jalali or chrono_issues)
+                    self.emit(
+                        ctx,
+                        rid,
+                        RuleStatus.OBSERVED if has_date_issue else RuleStatus.CLEAR,
+                        page=pnum,
+                        bbox=tuple(chrono_issues[0]["bbox"]) if chrono_issues else None,
+                        raw_value={
+                            "invalid_jalali_dates": bad_jalali[:5],
+                            "chronology_issues": chrono_issues[:3],
+                        },
+                        alternative="ocr_digit_misread_or_typo" if has_date_issue else None,
                     )
                 else:
                     self.emit(ctx, rid, RuleStatus.CLEAR, page=pnum, reason="persian_script_checked")

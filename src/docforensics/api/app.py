@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from ..config import Settings, get_settings
 from ..core.enums import JobStatus
 from ..core.metrics import CONTENT_TYPE_LATEST, PROMETHEUS_AVAILABLE, QUEUE_DEPTH, generate_latest
+from ..core.persian_catalog import describe_rule_fa, enrich_report_persian
 from ..core.registry import RuleRegistry
 from ..core.schemas import ForensicReport, JobCreateResponse, JobStatusResponse
 from ..core.security import extract_safe_extension
@@ -88,7 +89,11 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         return {
             "version": registry.version,
             "total": len(rules),
-            "rules": [r.model_dump() for r in rules],
+            "rules": [{**r.model_dump(), **describe_rule_fa(r.id, getattr(r, 'name', ''))} for r in rules],
+            "v8_subrules_total": registry.v8_subrules_count,
+            "grand_total_with_v8": len(rules) + registry.v8_subrules_count,
+            "v8_domains": registry.v8_domains(),
+            "v8_subrules": registry.v8_subrules(),
         }
 
     @app.post(
@@ -259,6 +264,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                     "origin": rep.origin.value if rep else None,
                     "capture_path": rep.capture_path.value if rep else None,
                     "content": rep.content.value if rep else None,
+                    "suspicion_percent": rep.suspicion_percent if rep else 0.0,
                 }
             )
         return {"total": len(out), "jobs": out}
@@ -290,6 +296,9 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"report_not_ready:status={job['status']}",
             )
+        if report.persian_summary is None:
+            enriched = enrich_report_persian(report.model_dump(mode="json"))
+            report = report.model_copy(update={"persian_summary": enriched["persian_summary"]})
         return report
 
     @app.get("/v1/jobs/{job_id}/artifacts/{artifact_name}")

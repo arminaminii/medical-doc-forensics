@@ -35,3 +35,6 @@ boto3>=1.34.0
 alembic>=1.13.0
 pyHanko>=0.24.0
 pillow-heif>=0.16.0
+
+# Django Web Framework & Admin
+django>=5.0,<6.0
