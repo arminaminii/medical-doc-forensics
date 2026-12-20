@@ -454,7 +454,7 @@ class TypographyGeometryPlugin(BasePlugin):
 
         angles = []
         for ln in lines[:200]:
-            x1, y1, x2, y2 = ln[0]
+            x1, y1, x2, y2 = np.asarray(ln).reshape(4)
             ang = math.degrees(math.atan2(y2 - y1, x2 - x1))
             if abs(ang) < 20:
                 angles.append(ang)
